@@ -1,0 +1,585 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="汉字卡 HSK">
+<title>汉字卡 · HSK Flashcards</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1a1208;--paper:#f5efe3;--paper2:#ede6d6;--red:#c0392b;--red-soft:#f5d5d0;--gold:#b8860b;--gold-light:#f0d080;--teal:#2d6a6a;--teal-light:#a8d5d0;--muted:#8a7a65;--border:#c9b99a;--green:#2d7a3a;--green-soft:#c8e6cc;--orange:#b85c00;--orange-soft:#fce0c0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--paper);background-image:repeating-linear-gradient(0deg,transparent,transparent 31px,rgba(180,160,120,.15) 31px,rgba(180,160,120,.15) 32px),repeating-linear-gradient(90deg,transparent,transparent 31px,rgba(180,160,120,.08) 31px,rgba(180,160,120,.08) 32px);min-height:100vh;font-family:'Noto Serif SC',Georgia,serif;color:var(--ink);padding:max(env(safe-area-inset-top),20px) 14px max(env(safe-area-inset-bottom),56px)}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:5px;background:linear-gradient(90deg,var(--red),var(--gold) 50%,var(--teal));z-index:100}
+#audioUnlock{display:none;position:fixed;bottom:0;left:0;right:0;z-index:200;background:var(--ink);color:var(--paper);padding:14px 20px max(env(safe-area-inset-bottom),14px);text-align:center;font-family:'Noto Sans SC',sans-serif;font-size:.82rem;cursor:pointer;animation:slideUp .35s ease forwards}
+#audioUnlock.show{display:block}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+#voiceStatus{font-family:'Noto Sans SC',sans-serif;font-size:.64rem;text-align:center;margin-bottom:6px;letter-spacing:.04em}
+.vs-ok{color:var(--green)}.vs-warn{color:var(--orange)}.vs-loading{color:var(--muted)}
+header{text-align:center;margin-bottom:12px}
+header h1{font-family:'Noto Serif SC',serif;font-size:clamp(1.4rem,5vw,2rem);color:var(--red);letter-spacing:.02em;line-height:1}
+header .sub{font-family:'Playfair Display',serif;font-style:italic;font-size:.84rem;color:var(--muted);margin-top:3px}
+.stats-bar{display:flex;justify-content:center;gap:10px;margin-bottom:11px;flex-wrap:wrap}
+.stat-pill{display:flex;align-items:center;gap:5px;font-family:'Noto Sans SC',sans-serif;font-size:.67rem;color:var(--muted);background:var(--paper2);border:1px solid var(--border);padding:3px 10px;border-radius:20px}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.level-bar{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.level-btn{background:var(--paper2);border:1.5px solid var(--border);color:var(--muted);font-family:'Noto Sans SC',sans-serif;font-size:.74rem;font-weight:500;padding:4px 14px;border-radius:20px;cursor:pointer;-webkit-appearance:none;transition:all .2s}
+.level-btn.active{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 2px 8px rgba(192,57,43,.3)}
+.cat-bar{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.cat-btn{background:var(--paper2);border:1.5px solid var(--border);color:var(--muted);font-family:'Noto Sans SC',sans-serif;font-size:.66rem;padding:3px 9px;border-radius:20px;cursor:pointer;-webkit-appearance:none;transition:all .2s}
+.cat-btn.active{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:700}
+.mode-bar{display:flex;border:1.5px solid var(--border);border-radius:4px;overflow:hidden;max-width:280px;margin:0 auto 12px}
+.mode-btn{flex:1;background:var(--paper2);border:none;border-right:1px solid var(--border);color:var(--muted);font-family:'Noto Sans SC',sans-serif;font-size:.72rem;padding:7px 10px;cursor:pointer;-webkit-appearance:none;transition:all .2s}
+.mode-btn:last-child{border-right:none}
+.mode-btn.active{background:var(--ink);color:var(--paper);font-weight:500}
+.gen-wrap{text-align:center;margin-bottom:16px}
+#genBtn{background:var(--teal);color:#fff;border:none;padding:11px 32px;font-family:'Noto Sans SC',sans-serif;font-size:.88rem;border-radius:4px;cursor:pointer;letter-spacing:.06em;box-shadow:0 3px 12px rgba(45,106,106,.35);-webkit-appearance:none}
+#genBtn:disabled{opacity:.6;cursor:not-allowed}
+.counter-badge{display:inline-block;font-family:'Noto Sans SC',sans-serif;font-size:.68rem;color:var(--muted);margin-left:8px;vertical-align:middle}
+.error-msg{display:none;text-align:center;color:var(--red);font-family:'Noto Sans SC',sans-serif;font-size:.8rem;padding:9px 14px;background:var(--red-soft);border-radius:4px;max-width:420px;margin:0 auto 12px;border:1px solid rgba(192,57,43,.2)}
+.error-msg.show{display:block}
+.card-shell{max-width:560px;margin:0 auto;display:none}
+.card-shell.show{display:block;animation:cardIn .4s ease forwards}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+.card{background:#fffdf7;border:1.5px solid var(--border);border-radius:6px;box-shadow:5px 5px 0 var(--paper2),5px 5px 0 1px var(--border);overflow:hidden}
+.hanzi-section{background:linear-gradient(135deg,#1a1208,#2d1a0a);padding:30px 20px 20px;text-align:center;position:relative;overflow:hidden;cursor:pointer;user-select:none}
+.hanzi-section::before{content:attr(data-char);position:absolute;right:-8px;bottom:-18px;font-family:'Noto Serif SC',serif;font-size:110px;color:rgba(255,255,255,.035);pointer-events:none;line-height:1}
+.hanzi-char{font-family:'Noto Serif SC',serif;font-size:clamp(2.8rem,11vw,4.6rem);color:#f5efe3;line-height:1;text-shadow:0 2px 14px rgba(192,57,43,.55);display:block;transition:transform .15s}
+.hanzi-section:active .hanzi-char{transform:scale(.96)}
+.audio-hint{font-family:'Noto Sans SC',sans-serif;font-size:.63rem;color:rgba(245,239,227,.4);margin-top:7px;letter-spacing:.08em}
+.review-veil{display:none;background:linear-gradient(135deg,#2d6a6a,#1a4040);padding:26px 20px;text-align:center;cursor:pointer;user-select:none}
+.review-veil.show{display:block}
+.veil-hint{font-family:'Noto Sans SC',sans-serif;font-size:.82rem;color:rgba(255,255,255,.8);line-height:1.6}
+.veil-tap{font-family:'Noto Serif SC',serif;font-size:2.2rem;color:rgba(255,255,255,.2);margin-top:6px}
+.card-body.hidden{display:none}
+.meta-row{display:flex;align-items:center;justify-content:space-between;padding:11px 17px;background:var(--paper2);border-bottom:1px solid var(--border);gap:8px;flex-wrap:wrap}
+.pinyin{font-family:Georgia,serif;font-style:italic;font-size:1.1rem;color:var(--teal);letter-spacing:.04em}
+.meta-right{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.badge{font-family:'Noto Sans SC',sans-serif;font-size:.62rem;font-weight:500;padding:2px 9px;border-radius:20px;letter-spacing:.1em}
+.badge-level{background:var(--red);color:#fff}
+.badge-cat{background:var(--gold);color:var(--ink)}
+.block{padding:12px 17px;border-bottom:1px solid var(--border)}
+.lbl{font-family:'Noto Sans SC',sans-serif;font-size:.58rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
+.translation{font-size:1rem;line-height:1.4}
+.ex-tag{display:inline-block;font-family:'Noto Sans SC',sans-serif;font-size:.58rem;font-weight:500;letter-spacing:.1em;padding:2px 7px;border-radius:2px;margin-bottom:4px}
+.ex-tag.basic{background:var(--teal);color:#fff}
+.ex-tag.advanced{background:var(--gold);color:var(--ink)}
+.ex-row{display:flex;align-items:flex-start;gap:7px}
+.ex-speak{background:none;border:1px solid var(--border);color:var(--muted);border-radius:50%;width:26px;height:26px;font-size:.72rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;-webkit-appearance:none;transition:all .2s}
+.ex-speak:active{background:var(--teal-light);border-color:var(--teal);color:var(--teal);transform:scale(.9)}
+.ex-content{flex:1;min-width:0}
+.ex-hanzi{font-family:'Noto Serif SC',serif;font-size:.94rem;line-height:1.5;margin-bottom:2px;cursor:pointer;color:var(--ink)}
+.ex-hanzi:active{color:var(--red)}
+.ex-pinyin{font-family:Georgia,serif;font-style:italic;font-size:.76rem;color:var(--teal);margin-bottom:2px}
+.ex-es{font-size:.78rem;color:var(--muted)}
+.audio-row{padding:10px 17px;background:linear-gradient(90deg,rgba(45,106,106,.07),transparent);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.audio-btn{background:none;border:1.5px solid var(--teal);color:var(--teal);border-radius:50%;width:36px;height:36px;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;-webkit-appearance:none;transition:all .2s}
+.audio-btn:active{background:var(--teal-light);transform:scale(.92)}
+.audio-text{font-family:'Noto Sans SC',sans-serif;font-size:.7rem;color:var(--muted);line-height:1.4}
+.audio-text strong{color:var(--teal)}
+.anki-row{display:none;padding:10px 17px;gap:7px;justify-content:center;flex-wrap:wrap;border-bottom:1px solid var(--border);background:#fffdf7}
+.anki-row.show{display:flex}
+.anki-btn{flex:1 1 70px;max-width:110px;padding:8px;border:1.5px solid;border-radius:4px;font-family:'Noto Sans SC',sans-serif;font-size:.68rem;cursor:pointer;font-weight:500;-webkit-appearance:none}
+.anki-btn:active{transform:scale(.95)}
+.a-fail{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+.a-hard{background:var(--orange-soft);border-color:var(--orange);color:var(--orange)}
+.a-good{background:var(--teal-light);border-color:var(--teal);color:var(--teal)}
+.a-easy{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+.cta-row{padding:12px 17px;display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.cta-btn{flex:1 1 140px;max-width:200px;padding:9px 12px;border:1.5px solid var(--border);border-radius:4px;background:var(--paper2);font-family:'Noto Sans SC',sans-serif;font-size:.72rem;color:var(--ink);cursor:pointer;text-align:center;-webkit-appearance:none}
+.cta-btn:active{background:var(--gold-light)}
+.cta-btn.primary{background:var(--teal);border-color:var(--teal);color:#fff;box-shadow:0 2px 8px rgba(45,106,106,.25)}
+.cta-btn.primary:active{background:#1f4f4f}
+.seen-toggle{max-width:560px;margin:12px auto 0;text-align:center}
+.seen-toggle-btn{background:none;border:1px dashed var(--border);color:var(--muted);font-family:'Noto Sans SC',sans-serif;font-size:.68rem;padding:5px 14px;border-radius:20px;cursor:pointer;-webkit-appearance:none}
+.seen-panel{display:none;max-width:560px;margin:8px auto 0;background:var(--paper2);border:1.5px solid var(--border);border-radius:6px;padding:13px 17px}
+.seen-panel.show{display:block}
+.seen-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.seen-chip{font-family:'Noto Serif SC',serif;font-size:.86rem;background:#fffdf7;border:1px solid var(--border);border-radius:4px;padding:2px 8px;color:var(--muted)}
+.seen-chip.ok{border-color:var(--green);color:var(--green)}
+.seen-chip.fail{border-color:var(--red);color:var(--red)}
+.seen-chip.hard{border-color:var(--orange);color:var(--orange)}
+.clear-btn{margin-top:10px;background:none;border:1px solid var(--border);color:var(--muted);font-family:'Noto Sans SC',sans-serif;font-size:.65rem;padding:3px 10px;border-radius:20px;cursor:pointer;-webkit-appearance:none}
+.corner-deco{position:fixed;bottom:16px;right:16px;font-family:'Noto Serif SC',serif;font-size:2rem;color:rgba(192,57,43,.1);pointer-events:none;user-select:none}
+</style>
+</head>
+<body>
+
+<div id="audioUnlock" onclick="unlockAudio()">🔊 <strong>Toca aquí para activar el audio</strong> — necesario en iPhone/iPad</div>
+
+<header>
+  <h1>汉字卡 · Flashcards HSK</h1>
+  <p class="sub">300 palabras · Niveles 3–6 · Sin conexión</p>
+</header>
+
+<div id="voiceStatus" class="vs-loading">⏳ Cargando voz Ting-Ting…</div>
+
+<div class="stats-bar">
+  <div class="stat-pill"><span class="dot" style="background:var(--teal)"></span><span id="statSeen">0 vistas</span></div>
+  <div class="stat-pill"><span class="dot" style="background:var(--green)"></span><span id="statOk">0 bien</span></div>
+  <div class="stat-pill"><span class="dot" style="background:var(--red)"></span><span id="statFail">0 repasar</span></div>
+</div>
+
+<div class="level-bar">
+  <button class="level-btn active" onclick="setLevel('all')">Todos</button>
+  <button class="level-btn" onclick="setLevel('3')">HSK 3</button>
+  <button class="level-btn" onclick="setLevel('4')">HSK 4</button>
+  <button class="level-btn" onclick="setLevel('5')">HSK 5</button>
+  <button class="level-btn" onclick="setLevel('6')">HSK 6</button>
+</div>
+
+<div class="cat-bar">
+  <button class="cat-btn active" onclick="setCat(this,'all')">🌐 Todas</button>
+  <button class="cat-btn" onclick="setCat(this,'general')">📖 General</button>
+  <button class="cat-btn" onclick="setCat(this,'trabajo')">💼 Trabajo</button>
+  <button class="cat-btn" onclick="setCat(this,'viajes')">✈️ Viajes</button>
+  <button class="cat-btn" onclick="setCat(this,'slang')">📱 Slang</button>
+</div>
+
+<div class="mode-bar">
+  <button class="mode-btn active" id="modeLearn" onclick="setMode('learn')">📖 Aprendizaje</button>
+  <button class="mode-btn" id="modeReview" onclick="setMode('review')">🔄 Repaso Anki</button>
+</div>
+
+<div class="gen-wrap">
+  <button id="genBtn" onclick="nextCard()">✦ Siguiente flashcard <span class="counter-badge" id="counterBadge">0/300</span></button>
+</div>
+
+<div class="error-msg" id="errMsg"></div>
+
+<div class="card-shell" id="cardShell">
+  <div class="card">
+    <div class="hanzi-section" id="hanziSection" onclick="handleHanziTap()" data-char="字">
+      <span class="hanzi-char" id="hanziChar">—</span>
+      <div class="audio-hint" id="audioHint">点击汉字听发音 · Toca para escuchar</div>
+    </div>
+    <div class="review-veil" id="reviewVeil" onclick="revealCard()">
+      <div class="veil-hint">¿Recuerdas el significado?<br>Toca para revelar · 点击翻转</div>
+      <div class="veil-tap">？</div>
+    </div>
+    <div class="card-body" id="cardBody">
+      <div class="meta-row">
+        <div class="pinyin" id="pinyinText">—</div>
+        <div class="meta-right">
+          <span class="badge badge-cat" id="catBadge">通用</span>
+          <span class="badge badge-level" id="levelBadge">HSK 3</span>
+        </div>
+      </div>
+      <div class="block">
+        <div class="lbl">Traducción al español</div>
+        <div class="translation" id="translationText">—</div>
+      </div>
+      <div class="block" id="examplesBlock"></div>
+      <div class="audio-row">
+        <button class="audio-btn" onclick="speakCurrent()">🔊</button>
+        <div class="audio-text"><strong>Ting-Ting</strong> zh-CN · toca 🔊 o el hanzi</div>
+      </div>
+      <div class="anki-row" id="ankiRow">
+        <button class="anki-btn a-fail" onclick="rateCard('fail')">✗ Otra vez</button>
+        <button class="anki-btn a-hard" onclick="rateCard('hard')">△ Difícil</button>
+        <button class="anki-btn a-good" onclick="rateCard('good')">○ Bien</button>
+        <button class="anki-btn a-easy" onclick="rateCard('easy')">★ Fácil</button>
+      </div>
+      <div class="cta-row">
+        <button class="cta-btn primary" onclick="nextCard()">Siguiente · 下一个</button>
+        <button class="cta-btn" onclick="shuffleCards()">🔀 Mezclar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="seen-toggle">
+  <button class="seen-toggle-btn" onclick="toggleSeen()">📚 Progreso (<span id="seenCount">0</span> palabras)</button>
+</div>
+<div class="seen-panel" id="seenPanel">
+  <div class="lbl">Historial · 学习记录</div>
+  <div class="seen-chips" id="seenChips"></div>
+  <button class="clear-btn" onclick="clearHistory()">🗑 Borrar historial</button>
+</div>
+
+<div class="corner-deco">学</div>
+
+<script>
+/* ══ 300 FLASHCARDS ══════════════════════════════════════════════════════ */
+const CARDS = [
+/* ── HSK 3 · GENERAL ── */
+{h:"朋友",p:"péngyou",t:"amigo/a",n:"3",c:"general",e:[{b:"他是我最好的朋友。",bp:"Tā shì wǒ zuìhǎo de péngyou.",bt:"Él es mi mejor amigo."},{a:"真正的朋友在你困难的时候会帮助你。",ap:"Zhēnzhèng de péngyou zài nǐ kùnnán de shíhou huì bāngzhù nǐ.",at:"Un verdadero amigo te ayuda cuando tienes dificultades."}]},
+{h:"时间",p:"shíjiān",t:"tiempo, hora",n:"3",c:"general",e:[{b:"我没有时间。",bp:"Wǒ méiyǒu shíjiān.",bt:"No tengo tiempo."},{a:"时间就是金钱，不要浪费。",ap:"Shíjiān jiùshì jīnqián, bùyào làngfèi.",at:"El tiempo es dinero, no lo desperdicies."}]},
+{h:"地方",p:"dìfang",t:"lugar, sitio",n:"3",c:"general",e:[{b:"这个地方很美。",bp:"Zhège dìfang hěn měi.",bt:"Este lugar es muy bonito."},{a:"你去过什么有趣的地方？",ap:"Nǐ qùguò shénme yǒuqù de dìfang?",at:"¿Qué lugares interesantes has visitado?"}]},
+{h:"事情",p:"shìqing",t:"asunto, cosa",n:"3",c:"general",e:[{b:"我有事情要做。",bp:"Wǒ yǒu shìqing yào zuò.",bt:"Tengo cosas que hacer."},{a:"这件事情很复杂，需要慢慢解决。",ap:"Zhè jiàn shìqing hěn fùzá, xūyào mànmàn jiějué.",at:"Este asunto es complicado, hay que resolverlo poco a poco."}]},
+{h:"问题",p:"wèntí",t:"problema, pregunta",n:"3",c:"general",e:[{b:"有什么问题？",bp:"Yǒu shénme wèntí?",bt:"¿Hay algún problema?"},{a:"解决问题需要耐心和智慧。",ap:"Jiějué wèntí xūyào nàixīn hé zhìhuì.",at:"Resolver problemas requiere paciencia y sabiduría."}]},
+{h:"身体",p:"shēntǐ",t:"cuerpo, salud",n:"3",c:"general",e:[{b:"你身体好吗？",bp:"Nǐ shēntǐ hǎo ma?",bt:"¿Estás bien de salud?"},{a:"保持身体健康需要锻炼和休息。",ap:"Bǎochí shēntǐ jiànkāng xūyào duànliàn hé xiūxi.",at:"Mantener la salud requiere ejercicio y descanso."}]},
+{h:"心情",p:"xīnqíng",t:"estado de ánimo",n:"3",c:"general",e:[{b:"今天心情很好。",bp:"Jīntiān xīnqíng hěn hǎo.",bt:"Hoy estoy de buen humor."},{a:"音乐能改变人的心情。",ap:"Yīnyuè néng gǎibiàn rén de xīnqíng.",at:"La música puede cambiar el estado de ánimo de las personas."}]},
+{h:"机会",p:"jīhuì",t:"oportunidad",n:"3",c:"general",e:[{b:"这是个好机会。",bp:"Zhè shì gè hǎo jīhuì.",bt:"Esta es una buena oportunidad."},{a:"不要错过任何学习的机会。",ap:"Bùyào cuòguò rènhé xuéxí de jīhuì.",at:"No pierdas ninguna oportunidad de aprender."}]},
+{h:"方法",p:"fāngfǎ",t:"método, manera",n:"3",c:"general",e:[{b:"有什么好方法？",bp:"Yǒu shénme hǎo fāngfǎ?",bt:"¿Hay algún buen método?"},{a:"学习汉语有很多有效的方法。",ap:"Xuéxí Hànyǔ yǒu hěn duō yǒuxiào de fāngfǎ.",at:"Hay muchos métodos eficaces para aprender chino."}]},
+{h:"结果",p:"jiéguǒ",t:"resultado",n:"3",c:"general",e:[{b:"结果怎么样？",bp:"Jiéguǒ zěnmeyàng?",bt:"¿Cómo quedó el resultado?"},{a:"努力工作的结果是成功。",ap:"Nǔlì gōngzuò de jiéguǒ shì chénggōng.",at:"El resultado del trabajo duro es el éxito."}]},
+/* ── HSK 3 · COTIDIANO ── */
+{h:"超市",p:"chāoshì",t:"supermercado",n:"3",c:"general",e:[{b:"我去超市买东西。",bp:"Wǒ qù chāoshì mǎi dōngxi.",bt:"Voy al supermercado a comprar cosas."},{a:"这家超市每天晚上十点关门。",ap:"Zhè jiā chāoshì měitiān wǎnshàng shí diǎn guānmén.",at:"Este supermercado cierra todos los días a las diez de la noche."}]},
+{h:"手机",p:"shǒujī",t:"teléfono móvil",n:"3",c:"general",e:[{b:"我的手机没电了。",bp:"Wǒ de shǒujī méi diàn le.",bt:"Mi móvil se ha quedado sin batería."},{a:"现代人离不开手机。",ap:"Xiàndài rén lí bù kāi shǒujī.",at:"Las personas modernas no pueden separarse del móvil."}]},
+{h:"地铁",p:"dìtiě",t:"metro, subterráneo",n:"3",c:"viajes",e:[{b:"我坐地铁上班。",bp:"Wǒ zuò dìtiě shàngbān.",bt:"Voy al trabajo en metro."},{a:"北京地铁是世界上最繁忙的地铁之一。",ap:"Běijīng dìtiě shì shìjiè shàng zuì fánmáng de dìtiě zhī yī.",at:"El metro de Pekín es uno de los más concurridos del mundo."}]},
+{h:"银行",p:"yínháng",t:"banco",n:"3",c:"general",e:[{b:"我要去银行取钱。",bp:"Wǒ yào qù yínháng qǔ qián.",bt:"Tengo que ir al banco a sacar dinero."},{a:"银行明天不开门，因为是节假日。",ap:"Yínháng míngtiān bù kāimén, yīnwèi shì jiéjiàrì.",at:"El banco mañana no abre porque es festivo."}]},
+{h:"医院",p:"yīyuàn",t:"hospital",n:"3",c:"general",e:[{b:"他在医院工作。",bp:"Tā zài yīyuàn gōngzuò.",bt:"Él trabaja en el hospital."},{a:"请带他去医院检查一下。",ap:"Qǐng dài tā qù yīyuàn jiǎnchá yīxià.",bt:"Por favor llévale al hospital para que le hagan una revisión."}]},
+{h:"药",p:"yào",t:"medicina, medicamento",n:"3",c:"general",e:[{b:"医生给我开了药。",bp:"Yīshēng gěi wǒ kāi le yào.",bt:"El médico me recetó medicamentos."},{a:"按时吃药才能快点好。",ap:"Ànshí chī yào cái néng kuài diǎn hǎo.",at:"Solo tomando la medicina a tiempo te recuperarás más rápido."}]},
+{h:"邮件",p:"yóujiàn",t:"correo electrónico",n:"3",c:"trabajo",e:[{b:"给我发邮件。",bp:"Gěi wǒ fā yóujiàn.",bt:"Envíame un correo."},{a:"我每天早上检查邮件。",ap:"Wǒ měitiān zǎoshàng jiǎnchá yóujiàn.",at:"Reviso el correo electrónico cada mañana."}]},
+{h:"电梯",p:"diàntī",t:"ascensor",n:"3",c:"general",e:[{b:"请按电梯。",bp:"Qǐng àn diàntī.",bt:"Por favor pulsa el ascensor."},{a:"电梯坏了，我们只能爬楼梯。",ap:"Diàntī huài le, wǒmen zhǐ néng pá lóutī.",at:"El ascensor está roto, solo podemos subir por las escaleras."}]},
+{h:"价格",p:"jiàgé",t:"precio",n:"3",c:"general",e:[{b:"这个价格太贵了。",bp:"Zhège jiàgé tài guì le.",bt:"Este precio es demasiado caro."},{a:"请问这件衣服的价格是多少？",ap:"Qǐngwèn zhè jiàn yīfu de jiàgé shì duōshao?",at:"¿Me puede decir cuánto cuesta esta ropa?"}]},
+{h:"行李",p:"xíngli",t:"equipaje",n:"3",c:"viajes",e:[{b:"我的行李很重。",bp:"Wǒ de xíngli hěn zhòng.",bt:"Mi equipaje es muy pesado."},{a:"请不要把贵重物品放在托运行李里。",ap:"Qǐng bùyào bǎ guìzhòng wùpǐn fàng zài tuōyùn xíngli lǐ.",at:"Por favor no pongas objetos de valor en el equipaje facturado."}]},
+/* ── HSK 3 · TRABAJO ── */
+{h:"工作",p:"gōngzuò",t:"trabajo, trabajar",n:"3",c:"trabajo",e:[{b:"我在公司工作。",bp:"Wǒ zài gōngsī gōngzuò.",bt:"Trabajo en una empresa."},{a:"找到一份满意的工作不容易。",ap:"Zhǎodào yī fèn mǎnyì de gōngzuò bù róngyì.",at:"No es fácil encontrar un trabajo satisfactorio."}]},
+{h:"会议",p:"huìyì",t:"reunión, conferencia",n:"3",c:"trabajo",e:[{b:"下午有个会议。",bp:"Xiàwǔ yǒu gè huìyì.",bt:"Por la tarde hay una reunión."},{a:"这次会议非常重要，请准时参加。",ap:"Zhè cì huìyì fēicháng zhòngyào, qǐng zhǔnshí cānjiā.",at:"Esta reunión es muy importante, por favor asiste puntual."}]},
+{h:"客户",p:"kèhù",t:"cliente",n:"3",c:"trabajo",e:[{b:"客户很满意。",bp:"Kèhù hěn mǎnyì.",bt:"El cliente está muy satisfecho."},{a:"我们要好好维护客户关系。",ap:"Wǒmen yào hǎohǎo wéihù kèhù guānxi.",at:"Debemos mantener bien las relaciones con los clientes."}]},
+{h:"合同",p:"hétong",t:"contrato",n:"3",c:"trabajo",e:[{b:"请签合同。",bp:"Qǐng qiān hétong.",bt:"Por favor firma el contrato."},{a:"签合同之前要仔细阅读所有条款。",ap:"Qiān hétong zhīqián yào zǐxì yuèdú suǒyǒu tiáokuǎn.",at:"Antes de firmar el contrato hay que leer todos los términos con cuidado."}]},
+{h:"计划",p:"jìhuà",t:"plan, planificar",n:"3",c:"trabajo",e:[{b:"你有什么计划？",bp:"Nǐ yǒu shénme jìhuà?",bt:"¿Qué planes tienes?"},{a:"我们需要制定一个详细的项目计划。",ap:"Wǒmen xūyào zhìdìng yī gè xiángxì de xiàngmù jìhuà.",at:"Necesitamos elaborar un plan de proyecto detallado."}]},
+/* ── HSK 3 · VIAJES ── */
+{h:"护照",p:"hùzhào",t:"pasaporte",n:"3",c:"viajes",e:[{b:"我需要护照。",bp:"Wǒ xūyào hùzhào.",bt:"Necesito el pasaporte."},{a:"出国旅行必须带护照。",ap:"Chūguó lǚxíng bìxū dài hùzhào.",at:"Para viajar al extranjero es imprescindible llevar el pasaporte."}]},
+{h:"机场",p:"jīchǎng",t:"aeropuerto",n:"3",c:"viajes",e:[{b:"我在机场等你。",bp:"Wǒ zài jīchǎng děng nǐ.",bt:"Te espero en el aeropuerto."},{a:"请提前两个小时到达机场。",ap:"Qǐng tíqián liǎng gè xiǎoshí dàodá jīchǎng.",at:"Por favor llega al aeropuerto dos horas antes."}]},
+{h:"酒店",p:"jiǔdiàn",t:"hotel",n:"3",c:"viajes",e:[{b:"我住在这家酒店。",bp:"Wǒ zhù zài zhè jiā jiǔdiàn.",bt:"Me alojo en este hotel."},{a:"这家五星级酒店的服务非常好。",ap:"Zhè jiā wǔ xīng jí jiǔdiàn de fúwù fēicháng hǎo.",at:"El servicio de este hotel de cinco estrellas es excelente."}]},
+{h:"旅游",p:"lǚyóu",t:"turismo, viajar",n:"3",c:"viajes",e:[{b:"我喜欢旅游。",bp:"Wǒ xǐhuān lǚyóu.",bt:"Me gusta viajar."},{a:"旅游是了解不同文化的好方法。",ap:"Lǚyóu shì liǎojiě bùtóng wénhuà de hǎo fāngfǎ.",at:"Viajar es una buena manera de conocer diferentes culturas."}]},
+{h:"签证",p:"qiānzhèng",t:"visado",n:"3",c:"viajes",e:[{b:"我需要申请签证。",bp:"Wǒ xūyào shēnqǐng qiānzhèng.",bt:"Necesito solicitar el visado."},{a:"去中国旅行需要提前办理签证。",ap:"Qù Zhōngguó lǚxíng xūyào tíqián bànlǐ qiānzhèng.",at:"Para viajar a China hay que tramitar el visado con antelación."}]},
+{h:"地图",p:"dìtú",t:"mapa",n:"3",c:"viajes",e:[{b:"给我看看地图。",bp:"Gěi wǒ kànkan dìtú.",bt:"Muéstrame el mapa."},{a:"出发前最好下载离线地图。",ap:"Chūfā qián zuìhǎo xiàzài lí xiàn dìtú.",at:"Antes de salir es mejor descargar el mapa sin conexión."}]},
+/* ── HSK 3 · SLANG ── */
+{h:"无聊",p:"wúliáo",t:"aburrido, sin gracia",n:"3",c:"slang",e:[{b:"今天好无聊。",bp:"Jīntiān hǎo wúliáo.",bt:"Hoy estoy muy aburrida."},{a:"他说的笑话一点也不好笑，真无聊。",ap:"Tā shuō de xiàohuà yīdiǎn yě bù hǎoxiào, zhēn wúliáo.",at:"Los chistes que cuenta no tienen ninguna gracia, qué aburrido."}]},
+{h:"搞笑",p:"gǎoxiào",t:"gracioso, divertido (col.)",n:"3",c:"slang",e:[{b:"这个视频很搞笑。",bp:"Zhège shìpín hěn gǎoxiào.",bt:"Este vídeo es muy gracioso."},{a:"他总是说一些搞笑的话让大家开心。",ap:"Tā zǒng shì shuō yīxiē gǎoxiào de huà ràng dàjiā kāixīn.",at:"Siempre dice cosas graciosas para alegrar a todos."}]},
+/* ── HSK 4 · GENERAL ── */
+{h:"影响",p:"yǐngxiǎng",t:"influencia, influir",n:"4",c:"general",e:[{b:"天气影响我的心情。",bp:"Tiānqì yǐngxiǎng wǒ de xīnqíng.",bt:"El tiempo influye en mi estado de ánimo."},{a:"网络对现代生活产生了深远的影响。",ap:"Wǎngluò duì xiàndài shēnghuó chǎnshēngle shēnyuǎn de yǐngxiǎng.",at:"Internet ha tenido una profunda influencia en la vida moderna."}]},
+{h:"态度",p:"tàidu",t:"actitud",n:"4",c:"general",e:[{b:"他的态度很好。",bp:"Tā de tàidu hěn hǎo.",bt:"Su actitud es muy buena."},{a:"工作态度决定了你能走多远。",ap:"Gōngzuò tàidu juédìng le nǐ néng zǒu duō yuǎn.",at:"Tu actitud en el trabajo determina hasta dónde puedes llegar."}]},
+{h:"习惯",p:"xíguàn",t:"costumbre, hábito",n:"4",c:"general",e:[{b:"这是我的习惯。",bp:"Zhè shì wǒ de xíguàn.",bt:"Este es mi hábito."},{a:"养成好的生活习惯需要坚持。",ap:"Yǎngchéng hǎo de shēnghuó xíguàn xūyào jiānchí.",at:"Para adquirir buenos hábitos de vida hay que ser constante."}]},
+{h:"关系",p:"guānxi",t:"relación, conexión",n:"4",c:"general",e:[{b:"我们关系很好。",bp:"Wǒmen guānxi hěn hǎo.",bt:"Tenemos muy buena relación."},{a:"在中国，人际关系非常重要。",ap:"Zài Zhōngguó, rénjì guānxi fēicháng zhòngyào.",at:"En China, las relaciones personales son muy importantes."}]},
+{h:"压力",p:"yālì",t:"presión, estrés",n:"4",c:"general",e:[{b:"工作压力很大。",bp:"Gōngzuò yālì hěn dà.",bt:"La presión del trabajo es muy grande."},{a:"长期处于高压力的环境会影响健康。",ap:"Chángqī chǔyú gāo yālì de huánjìng huì yǐngxiǎng jiànkāng.",at:"Estar expuesto a una presión alta durante mucho tiempo puede afectar la salud."}]},
+{h:"环境",p:"huánjìng",t:"entorno, medio ambiente",n:"4",c:"general",e:[{b:"这里环境很好。",bp:"Zhèlǐ huánjìng hěn hǎo.",bt:"El entorno aquí es muy agradable."},{a:"保护环境是每个人的责任。",ap:"Bǎohù huánjìng shì měi gè rén de zérèn.",at:"Proteger el medio ambiente es responsabilidad de todos."}]},
+{h:"经验",p:"jīngyàn",t:"experiencia",n:"4",c:"general",e:[{b:"他有丰富的经验。",bp:"Tā yǒu fēngfù de jīngyàn.",bt:"Tiene mucha experiencia."},{a:"失败是积累经验的好机会。",ap:"Shībài shì jīlěi jīngyàn de hǎo jīhuì.",at:"El fracaso es una buena oportunidad para acumular experiencia."}]},
+{h:"性格",p:"xìnggé",t:"carácter, personalidad",n:"4",c:"general",e:[{b:"她性格很开朗。",bp:"Tā xìnggé hěn kāilǎng.",bt:"Tiene un carácter muy alegre."},{a:"性格影响一个人的人际关系。",ap:"Xìnggé yǐngxiǎng yī gè rén de rénjì guānxi.",at:"El carácter influye en las relaciones personales de una persona."}]},
+{h:"感情",p:"gǎnqíng",t:"sentimientos, emociones",n:"4",c:"general",e:[{b:"他们感情很深。",bp:"Tāmen gǎnqíng hěn shēn.",bt:"Sus sentimientos son muy profundos."},{a:"感情需要用心去维护。",ap:"Gǎnqíng xūyào yòng xīn qù wéihù.",at:"Los sentimientos hay que cuidarlos con dedicación."}]},
+{h:"目标",p:"mùbiāo",t:"objetivo, meta",n:"4",c:"general",e:[{b:"你的目标是什么？",bp:"Nǐ de mùbiāo shì shénme?",bt:"¿Cuál es tu objetivo?"},{a:"设定明确的目标有助于成功。",ap:"Shèdìng míngquè de mùbiāo yǒu zhù yú chénggōng.",at:"Establecer objetivos claros ayuda al éxito."}]},
+/* ── HSK 4 · TRABAJO ── */
+{h:"职位",p:"zhíwèi",t:"puesto de trabajo, cargo",n:"4",c:"trabajo",e:[{b:"他担任重要职位。",bp:"Tā dānrèn zhòngyào zhíwèi.",bt:"Ocupa un cargo importante."},{a:"应聘时要说明应聘的职位。",ap:"Yìngpìn shí yào shuōmíng yìngpìn de zhíwèi.",at:"Al solicitar empleo hay que indicar el puesto al que se opta."}]},
+{h:"薪水",p:"xīnshuǐ",t:"salario",n:"4",c:"trabajo",e:[{b:"薪水还可以。",bp:"Xīnshuǐ hái kěyǐ.",bt:"El salario es aceptable."},{a:"他要求涨薪水但被拒绝了。",ap:"Tā yāoqiú zhǎng xīnshuǐ dàn bèi jùjué le.",at:"Pidió un aumento de sueldo pero le fue denegado."}]},
+{h:"效率",p:"xiàolǜ",t:"eficiencia",n:"4",c:"trabajo",e:[{b:"提高工作效率。",bp:"Tígāo gōngzuò xiàolǜ.",bt:"Aumentar la eficiencia en el trabajo."},{a:"合理安排时间可以大大提高效率。",ap:"Hélǐ ānpái shíjiān kěyǐ dàdà tígāo xiàolǜ.",at:"Organizar bien el tiempo puede mejorar enormemente la eficiencia."}]},
+{h:"报告",p:"bàogào",t:"informe, reportar",n:"4",c:"trabajo",e:[{b:"我要写报告。",bp:"Wǒ yào xiě bàogào.",bt:"Tengo que escribir un informe."},{a:"请在周五前提交工作报告。",ap:"Qǐng zài zhōuwǔ qián tíjiāo gōngzuò bàogào.",at:"Por favor entrega el informe de trabajo antes del viernes."}]},
+{h:"团队",p:"tuánduì",t:"equipo (de trabajo)",n:"4",c:"trabajo",e:[{b:"我们是一个团队。",bp:"Wǒmen shì yī gè tuánduì.",bt:"Somos un equipo."},{a:"团队合作是完成项目的关键。",ap:"Tuánduì hézuò shì wánchéng xiàngmù de guānjiàn.",at:"El trabajo en equipo es clave para completar el proyecto."}]},
+{h:"竞争",p:"jìngzhēng",t:"competencia, competir",n:"4",c:"trabajo",e:[{b:"市场竞争很激烈。",bp:"Shìchǎng jìngzhēng hěn jīliè.",bt:"La competencia del mercado es muy feroz."},{a:"在全球化时代，竞争越来越激烈。",ap:"Zài quánqiú huà shídài, jìngzhēng yuè lái yuè jīliè.",at:"En la era de la globalización, la competencia es cada vez más intensa."}]},
+{h:"谈判",p:"tánpàn",t:"negociación",n:"4",c:"trabajo",e:[{b:"谈判很顺利。",bp:"Tánpàn hěn shùnlì.",bt:"La negociación fue bien."},{a:"成功的谈判需要充分的准备。",ap:"Chénggōng de tánpàn xūyào chōngfèn de zhǔnbèi.",at:"Una negociación exitosa requiere una preparación exhaustiva."}]},
+{h:"项目",p:"xiàngmù",t:"proyecto",n:"4",c:"trabajo",e:[{b:"这个项目很重要。",bp:"Zhège xiàngmù hěn zhòngyào.",bt:"Este proyecto es muy importante."},{a:"我们正在负责一个大型项目。",ap:"Wǒmen zhèngzài fùzé yī gè dàxíng xiàngmù.",at:"Estamos a cargo de un gran proyecto."}]},
+{h:"出差",p:"chūchāi",t:"viaje de negocios",n:"4",c:"trabajo",e:[{b:"我明天要出差。",bp:"Wǒ míngtiān yào chūchāi.",bt:"Mañana tengo que ir de viaje de negocios."},{a:"他经常出差去上海谈业务。",ap:"Tā jīngcháng chūchāi qù Shànghǎi tán yèwù.",at:"Viaja frecuentemente a Shanghái por negocios."}]},
+{h:"加班",p:"jiābān",t:"hacer horas extra",n:"4",c:"trabajo",e:[{b:"今天要加班。",bp:"Jīntiān yào jiābān.",bt:"Hoy hay que quedarse a hacer horas extra."},{a:"经常加班会影响身体健康。",ap:"Jīngcháng jiābān huì yǐngxiǎng shēntǐ jiànkāng.",at:"Hacer horas extra constantemente puede perjudicar la salud."}]},
+/* ── HSK 4 · VIAJES ── */
+{h:"旅馆",p:"lǚguǎn",t:"hostal, pensión",n:"4",c:"viajes",e:[{b:"这家旅馆很便宜。",bp:"Zhè jiā lǚguǎn hěn piányí.",bt:"Este hostal es muy barato."},{a:"旅馆的房间虽然小，但很干净。",ap:"Lǚguǎn de fángjiān suīrán xiǎo, dàn hěn gānjìng.",at:"La habitación del hostal es pequeña pero muy limpia."}]},
+{h:"景点",p:"jǐngdiǎn",t:"atracción turística",n:"4",c:"viajes",e:[{b:"这个景点很有名。",bp:"Zhège jǐngdiǎn hěn yǒumíng.",bt:"Esta atracción turística es muy famosa."},{a:"桂林的景点吸引了来自世界各地的游客。",ap:"Guìlín de jǐngdiǎn xīyǐn le lái zì shìjiè gèdì de yóukè.",at:"Las atracciones de Guilin atraen turistas de todo el mundo."}]},
+{h:"导游",p:"dǎoyóu",t:"guía turístico",n:"4",c:"viajes",e:[{b:"导游介绍历史。",bp:"Dǎoyóu jièshào lìshǐ.",bt:"El guía explica la historia."},{a:"我们的导游非常专业，讲解很精彩。",ap:"Wǒmen de dǎoyóu fēicháng zhuānyè, jiǎngjiě hěn jīngcǎi.",at:"Nuestro guía es muy profesional y sus explicaciones son excelentes."}]},
+{h:"订票",p:"dìng piào",t:"reservar billete",n:"4",c:"viajes",e:[{b:"我要订票。",bp:"Wǒ yào dìng piào.",bt:"Quiero reservar un billete."},{a:"春节前最好提前订票，否则会很贵。",ap:"Chūnjié qián zuìhǎo tíqián dìng piào, fǒuzé huì hěn guì.",at:"Antes del Año Nuevo chino es mejor reservar los billetes con antelación, de lo contrario serán muy caros."}]},
+{h:"民宿",p:"mínsù",t:"alojamiento rural, B&B",n:"4",c:"viajes",e:[{b:"我住在民宿里。",bp:"Wǒ zhù zài mínsù lǐ.",bt:"Me alojo en un alojamiento rural."},{a:"民宿比酒店更有当地特色。",ap:"Mínsù bǐ jiǔdiàn gèng yǒu dāngdì tèsè.",at:"Los alojamientos rurales tienen más carácter local que los hoteles."}]},
+/* ── HSK 4 · SLANG ── */
+{h:"吃瓜",p:"chī guā",t:"estar de mirón/cotilla (slang)",n:"4",c:"slang",e:[{b:"大家都在吃瓜。",bp:"Dàjiā dōu zài chī guā.",bt:"Todo el mundo está de cotilla."},{a:"网友们纷纷吃瓜，关注这件事的进展。",ap:"Wǎngyǒu men fēnfēn chī guā, guānzhù zhè jiàn shì de jìnzhǎn.",at:"Los internautas se mantienen al tanto del desarrollo de este asunto como espectadores."}]},
+{h:"躺平",p:"tǎng píng",t:"rendirse, no esforzarse (slang)",n:"4",c:"slang",e:[{b:"他选择躺平了。",bp:"Tā xuǎnzé tǎng píng le.",bt:"Ha decidido rendirse y no luchar."},{a:"年轻人躺平是对社会压力的一种反应。",ap:"Niánqīng rén tǎng píng shì duì shèhuì yālì de yī zhǒng fǎnyìng.",at:"La actitud de \"tumbarse\" de los jóvenes es una reacción a la presión social."}]},
+{h:"内卷",p:"nèijuǎn",t:"competencia interna excesiva (slang)",n:"4",c:"slang",e:[{b:"这个行业太内卷了。",bp:"Zhège hángyè tài nèijuǎn le.",bt:"Este sector tiene una competencia interna excesiva."},{a:"教育内卷让学生和家长都很累。",ap:"Jiàoyù nèijuǎn ràng xuéshēng hé jiāzhǎng dōu hěn lèi.",at:"La competencia excesiva en educación agota tanto a estudiantes como a padres."}]},
+{h:"佛系",p:"fó xì",t:"actitud budista/relajada (slang)",n:"4",c:"slang",e:[{b:"他是佛系青年。",bp:"Tā shì fó xì qīngnián.",bt:"Es un joven de actitud relajada."},{a:"佛系的人不争不抢，顺其自然。",ap:"Fó xì de rén bù zhēng bù qiǎng, shùn qí zìrán.",at:"Las personas budistas no compiten ni pelean, siguen la corriente."}]},
+{h:"打卡",p:"dǎ kǎ",t:"fichar; visitar para fotos (slang)",n:"4",c:"slang",e:[{b:"我去打卡这家网红咖啡厅。",bp:"Wǒ qù dǎ kǎ zhè jiā wǎnghóng kāfēitīng.",bt:"Voy a visitar y fotos en esta cafetería viral."},{a:"年轻人喜欢去网红地点打卡留念。",ap:"Niánqīng rén xǐhuān qù wǎnghóng dìdiǎn dǎ kǎ liúniàn.",at:"A los jóvenes les gusta visitar lugares virales para hacerse fotos de recuerdo."}]},
+/* ── HSK 5 · GENERAL ── */
+{h:"趋势",p:"qūshì",t:"tendencia",n:"5",c:"general",e:[{b:"这是未来的趋势。",bp:"Zhè shì wèilái de qūshì.",bt:"Esta es la tendencia del futuro."},{a:"数字化是当今社会发展的主要趋势。",ap:"Shùzì huà shì dāngjīn shèhuì fāzhǎn de zhǔyào qūshì.",at:"La digitalización es la tendencia principal del desarrollo social actual."}]},
+{h:"逻辑",p:"luójí",t:"lógica",n:"5",c:"general",e:[{b:"这个逻辑不对。",bp:"Zhège luójí bù duì.",bt:"Esta lógica no es correcta."},{a:"批判性思维要求清晰的逻辑推理。",ap:"Pīpàn xìng sīwéi yāoqiú qīngxī de luójí tuīlǐ.",at:"El pensamiento crítico requiere un razonamiento lógico claro."}]},
+{h:"现象",p:"xiànxiàng",t:"fenómeno",n:"5",c:"general",e:[{b:"这是一种社会现象。",bp:"Zhè shì yī zhǒng shèhuì xiànxiàng.",bt:"Este es un fenómeno social."},{a:"过度使用手机是现代社会的普遍现象。",ap:"Guòdù shǐyòng shǒujī shì xiàndài shèhuì de pǔbiàn xiànxiàng.",at:"El uso excesivo del móvil es un fenómeno generalizado en la sociedad moderna."}]},
+{h:"矛盾",p:"máodùn",t:"contradicción, conflicto",n:"5",c:"general",e:[{b:"这两件事有矛盾。",bp:"Zhè liǎng jiàn shì yǒu máodùn.",bt:"Estas dos cosas se contradicen."},{a:"工作和生活之间的矛盾很难调和。",ap:"Gōngzuò hé shēnghuó zhī jiān de máodùn hěn nán tiáohé.",at:"Es difícil conciliar la contradicción entre el trabajo y la vida personal."}]},
+{h:"本质",p:"běnzhì",t:"esencia, naturaleza",n:"5",c:"general",e:[{b:"事物的本质是什么？",bp:"Shìwù de běnzhì shì shénme?",bt:"¿Cuál es la esencia de las cosas?"},{a:"看问题要抓住本质，不要被表面迷惑。",ap:"Kàn wèntí yào zhuāzhù běnzhì, bùyào bèi biǎomiàn míhuò.",at:"Al analizar un problema hay que captar la esencia y no dejarse llevar por las apariencias."}]},
+{h:"价值观",p:"jiàzhíguān",t:"valores, sistema de valores",n:"5",c:"general",e:[{b:"我们的价值观不同。",bp:"Wǒmen de jiàzhíguān bùtóng.",bt:"Nuestros valores son diferentes."},{a:"家庭对塑造个人的价值观非常重要。",ap:"Jiātíng duì sùzào gèrén de jiàzhíguān fēicháng zhòngyào.",at:"La familia es muy importante para moldear los valores personales."}]},
+{h:"灵感",p:"línggǎn",t:"inspiración",n:"5",c:"general",e:[{b:"我突然有了灵感。",bp:"Wǒ tūrán yǒu le línggǎn.",bt:"De repente me vino la inspiración."},{a:"旅行能给艺术家带来无限的灵感。",ap:"Lǚxíng néng gěi yìshùjiā dài lái wúxiàn de línggǎn.",at:"Viajar puede traer una inspiración infinita a los artistas."}]},
+{h:"隐私",p:"yǐnsī",t:"privacidad",n:"5",c:"general",e:[{b:"保护个人隐私很重要。",bp:"Bǎohù gèrén yǐnsī hěn zhòngyào.",bt:"Proteger la privacidad personal es muy importante."},{a:"大数据时代，个人隐私面临严重威胁。",ap:"Dà shùjù shídài, gèrén yǐnsī miànlín yánzhòng wēixié.",at:"En la era del big data, la privacidad personal enfrenta amenazas graves."}]},
+{h:"尊严",p:"zūnyán",t:"dignidad",n:"5",c:"general",e:[{b:"每个人都有尊严。",bp:"Měi gè rén dōu yǒu zūnyán.",bt:"Toda persona tiene dignidad."},{a:"在任何情况下都要维护自己的尊严。",ap:"Zài rènhé qíngkuàng xià dōu yào wéihù zìjǐ de zūnyán.",at:"En cualquier situación hay que mantener la propia dignidad."}]},
+{h:"偏见",p:"piānjiàn",t:"prejuicio",n:"5",c:"general",e:[{b:"不要有偏见。",bp:"Bùyào yǒu piānjiàn.",bt:"No tengas prejuicios."},{a:"消除偏见需要教育和文化的共同努力。",ap:"Xiāochú piānjiàn xūyào jiàoyù hé wénhuà de gòngtóng nǔlì.",at:"Eliminar los prejuicios requiere el esfuerzo conjunto de la educación y la cultura."}]},
+/* ── HSK 5 · TRABAJO ── */
+{h:"战略",p:"zhànlüè",t:"estrategia",n:"5",c:"trabajo",e:[{b:"公司需要新战略。",bp:"Gōngsī xūyào xīn zhànlüè.",bt:"La empresa necesita una nueva estrategia."},{a:"制定长期战略是企业成功的关键。",ap:"Zhìdìng chángqī zhànlüè shì qǐyè chénggōng de guānjiàn.",at:"Establecer una estrategia a largo plazo es clave para el éxito empresarial."}]},
+{h:"融资",p:"róngzī",t:"financiación, captar fondos",n:"5",c:"trabajo",e:[{b:"公司正在融资。",bp:"Gōngsī zhèngzài róngzī.",bt:"La empresa está captando fondos."},{a:"初创公司融资难是普遍问题。",ap:"Chūchuàng gōngsī róngzī nán shì pǔbiàn wèntí.",at:"La dificultad de financiación de las startups es un problema generalizado."}]},
+{h:"品牌",p:"pǐnpái",t:"marca",n:"5",c:"trabajo",e:[{b:"这是知名品牌。",bp:"Zhè shì zhīmíng pǐnpái.",bt:"Esta es una marca reconocida."},{a:"建立强大的品牌形象需要多年的努力。",ap:"Jiànlì qiángdà de pǐnpái xíngxiàng xūyào duō nián de nǔlì.",at:"Construir una imagen de marca sólida requiere años de esfuerzo."}]},
+{h:"利润",p:"lìrùn",t:"beneficio, ganancia",n:"5",c:"trabajo",e:[{b:"今年利润增加了。",bp:"Jīnnián lìrùn zēngjiā le.",bt:"Este año han aumentado los beneficios."},{a:"企业追求利润是正常的商业行为。",ap:"Qǐyè zhuīqiú lìrùn shì zhèngcháng de shāngyè xíngwéi.",at:"Que las empresas persigan beneficios es un comportamiento comercial normal."}]},
+{h:"创新",p:"chuàngxīn",t:"innovación, innovar",n:"5",c:"trabajo",e:[{b:"创新是发展的动力。",bp:"Chuàngxīn shì fāzhǎn de dònglì.",bt:"La innovación es el motor del desarrollo."},{a:"科技创新推动了经济的快速增长。",ap:"Kējì chuàngxīn tuīdòng le jīngjì de kuàisù zēngzhǎng.",at:"La innovación tecnológica ha impulsado el rápido crecimiento económico."}]},
+/* ── HSK 5 · VIAJES ── */
+{h:"文化遗产",p:"wénhuà yíchǎn",t:"patrimonio cultural",n:"5",c:"viajes",e:[{b:"这是世界文化遗产。",bp:"Zhè shì shìjiè wénhuà yíchǎn.",bt:"Este es un patrimonio cultural mundial."},{a:"保护文化遗产是全人类的责任。",ap:"Bǎohù wénhuà yíchǎn shì quán rénlèi de zérèn.",at:"Proteger el patrimonio cultural es responsabilidad de toda la humanidad."}]},
+{h:"民俗",p:"mínsú",t:"costumbres populares",n:"5",c:"viajes",e:[{b:"了解当地民俗很有趣。",bp:"Liǎojiě dāngdì mínsú hěn yǒuqù.",bt:"Conocer las costumbres locales es muy interesante."},{a:"中国不同地区有着丰富多彩的民俗文化。",ap:"Zhōngguó bùtóng dìqū yǒuzhe fēngfù duōcǎi de mínsú wénhuà.",at:"Las diferentes regiones de China tienen una rica y variada cultura popular."}]},
+{h:"风俗",p:"fēngsú",t:"costumbres y tradiciones",n:"5",c:"viajes",e:[{b:"入乡随俗。",bp:"Rù xiāng suí sú.",bt:"Cuando estés en Roma, haz lo que hacen los romanos."},{a:"了解目的地的风俗习惯能避免文化误解。",ap:"Liǎojiě mùdìdì de fēngsú xíguàn néng bìmiǎn wénhuà wùjiě.",at:"Conocer las costumbres del destino puede evitar malentendidos culturales."}]},
+/* ── HSK 5 · SLANG ── */
+{h:"内容为王",p:"nèiróng wéi wáng",t:"el contenido es el rey (dicho digital)",n:"5",c:"slang",e:[{b:"做自媒体要坚持内容为王。",bp:"Zuò zì méitǐ yào jiānchí nèiróng wéi wáng.",bt:"En los medios personales hay que mantener el principio de que el contenido es el rey."},{a:"无论平台如何变化，内容为王的原则不变。",ap:"Wúlùn píngtái rúhé biànhuà, nèiróng wéi wáng de yuánzé bù biàn.",at:"Sin importar cómo cambie la plataforma, el principio de que el contenido es el rey no cambia."}]},
+{h:"社恐",p:"shè kǒng",t:"fobia social (slang)",n:"5",c:"slang",e:[{b:"我有点社恐。",bp:"Wǒ yǒudiǎn shè kǒng.",bt:"Tengo algo de fobia social."},{a:"很多年轻人自称社恐，不喜欢参加聚会。",ap:"Hěn duō niánqīng rén zìchēng shè kǒng, bù xǐhuān cānjiā jùhuì.",at:"Muchos jóvenes se autodefinen con fobia social y no les gustan las reuniones."}]},
+{h:"emo",p:"emo",t:"estado melancólico/depresivo (slang)",n:"5",c:"slang",e:[{b:"今天有点emo。",bp:"Jīntiān yǒudiǎn emo.",bt:"Hoy estoy un poco melancólico."},{a:"一个人在深夜听歌，容易变得emo。",ap:"Yī gè rén zài shēnyè tīng gē, róngyì biàn de emo.",at:"Escuchar música solo de madrugada hace que uno se ponga melancólico fácilmente."}]},
+{h:"绝绝子",p:"jué jué zǐ",t:"impresionante, increíble (slang)",n:"5",c:"slang",e:[{b:"这个蛋糕绝绝子！",bp:"Zhège dàngāo jué jué zǐ!",bt:"¡Este pastel está increíble!"},{a:"她的舞蹈技术绝绝子，全场都被惊艳了。",ap:"Tā de wǔdǎo jìshù jué jué zǐ, quánchǎng dōu bèi jīngyàn le.",at:"Su técnica de baile es impresionante, dejó a todo el público asombrado."}]},
+{h:"破防",p:"pò fáng",t:"conmovido, tocado emocionalmente (slang)",n:"5",c:"slang",e:[{b:"这首歌让我破防了。",bp:"Zhè shǒu gē ràng wǒ pò fáng le.",bt:"Esta canción me llegó al corazón."},{a:"看到这个视频直接破防，忍不住哭了。",ap:"Kàndào zhège shìpín zhíjiē pò fáng, rěn bù zhù kū le.",at:"Al ver este vídeo me emocioné directamente y no pude aguantar el llanto."}]},
+/* ── HSK 6 · GENERAL ── */
+{h:"辩证",p:"biànzhèng",t:"dialéctico",n:"6",c:"general",e:[{b:"要辩证地看问题。",bp:"Yào biànzhèng de kàn wèntí.",bt:"Hay que ver los problemas de forma dialéctica."},{a:"辩证思维帮助我们全面地分析问题。",ap:"Biànzhèng sīwéi bāngzhù wǒmen quánmiàn de fēnxī wèntí.",at:"El pensamiento dialéctico nos ayuda a analizar los problemas de manera integral."}]},
+{h:"折射",p:"zhéshè",t:"reflejar, refractar",n:"6",c:"general",e:[{b:"这折射出深层问题。",bp:"Zhè zhéshè chū shēncéng wèntí.",bt:"Esto refleja un problema de fondo."},{a:"个人的行为折射出社会的整体价值观。",ap:"Gèrén de xíngwéi zhéshè chū shèhuì de zhěngtǐ jiàzhíguān.",at:"El comportamiento individual refleja los valores globales de la sociedad."}]},
+{h:"渗透",p:"shèntòu",t:"penetrar, infiltrar",n:"6",c:"general",e:[{b:"技术渗透到生活各方面。",bp:"Jìshù shèntòu dào shēnghuó gè fāngmiàn.",bt:"La tecnología se ha infiltrado en todos los aspectos de la vida."},{a:"流行文化渗透进了年轻人的日常生活。",ap:"Liúxíng wénhuà shèntòu jìn le niánqīng rén de rìcháng shēnghuó.",at:"La cultura popular ha penetrado en la vida cotidiana de los jóvenes."}]},
+{h:"制衡",p:"zhìhéng",t:"equilibrio de poder, contrarrestar",n:"6",c:"general",e:[{b:"权力需要制衡。",bp:"Quánlì xūyào zhìhéng.",bt:"El poder necesita un contrapeso."},{a:"三权分立是为了相互制衡，防止权力滥用。",ap:"Sān quán fēnlì shì wèile xiānghù zhìhéng, fángzhǐ quánlì lànyòng.",at:"La separación de poderes existe para el equilibrio mutuo y prevenir el abuso del poder."}]},
+{h:"契机",p:"qìjī",t:"oportunidad, momento oportuno",n:"6",c:"general",e:[{b:"这是难得的契机。",bp:"Zhè shì nándé de qìjī.",bt:"Esta es una oportunidad poco común."},{a:"危机往往也是转变的契机。",ap:"Wéijī wǎngwǎng yě shì zhuǎnbiàn de qìjī.",at:"Una crisis suele ser también una oportunidad de transformación."}]},
+{h:"诠释",p:"quánshì",t:"interpretar, explicar",n:"6",c:"general",e:[{b:"他完美诠释了这个角色。",bp:"Tā wánměi quánshì le zhège juésè.",bt:"Interpretó este papel a la perfección."},{a:"每个艺术家对作品都有自己独特的诠释。",ap:"Měi gè yìshùjiā duì zuòpǐn dōu yǒu zìjǐ dútè de quánshì.",at:"Cada artista tiene su propia interpretación única de las obras."}]},
+{h:"折腾",p:"zhēténg",t:"hacer sufrir, agitar, molestar",n:"6",c:"general",e:[{b:"别折腾我了。",bp:"Bié zhēténg wǒ le.",bt:"Deja de molestarme."},{a:"他反复折腾，浪费了大家的时间和精力。",ap:"Tā fǎnfù zhēténg, làngfèi le dàjiā de shíjiān hé jīnglì.",at:"Estuvo dando vueltas a todo repetidamente, desperdiciando el tiempo y energía de todos."}]},
+{h:"熏陶",p:"xūntáo",t:"influencia cultural, impregnarse",n:"6",c:"general",e:[{b:"他受到了艺术的熏陶。",bp:"Tā shòudào le yìshù de xūntáo.",bt:"Fue influenciado por el arte."},{a:"从小受到良好家庭教育的熏陶很重要。",ap:"Cóng xiǎo shòudào liánghǎo jiātíng jiàoyù de xūntáo hěn zhòngyào.",at:"Desde pequeño recibir la influencia de una buena educación familiar es muy importante."}]},
+/* ── HSK 6 · TRABAJO ── */
+{h:"颠覆",p:"diānfù",t:"subvertir, revolucionar",n:"6",c:"trabajo",e:[{b:"这项技术颠覆了行业。",bp:"Zhè xiàng jìshù diānfù le hángyè.",bt:"Esta tecnología ha revolucionado el sector."},{a:"人工智能正在颠覆传统的商业模式。",ap:"Réngōng zhìnéng zhèngzài diānfù chuántǒng de shāngyè móshì.",at:"La inteligencia artificial está subvirtiendo los modelos de negocio tradicionales."}]},
+{h:"赋能",p:"fùnéng",t:"empoderar, habilitar",n:"6",c:"trabajo",e:[{b:"技术赋能企业发展。",bp:"Jìshù fùnéng qǐyè fāzhǎn.",bt:"La tecnología empodera el desarrollo empresarial."},{a:"数字化转型的目的是赋能每一个员工。",ap:"Shùzì huà zhuǎnxíng de mùdì shì fùnéng měi yī gè yuángōng.",at:"El objetivo de la transformación digital es empoderar a cada empleado."}]},
+{h:"迭代",p:"diédài",t:"iteración, actualizar versión",n:"6",c:"trabajo",e:[{b:"产品需要不断迭代。",bp:"Chǎnpǐn xūyào bùduàn diédài.",bt:"El producto necesita iteraciones constantes."},{a:"快速迭代是互联网产品成功的关键之一。",ap:"Kuàisù diédài shì hùliánwǎng chǎnpǐn chénggōng de guānjiàn zhī yī.",at:"La iteración rápida es una de las claves del éxito de los productos de internet."}]},
+{h:"变现",p:"biànxiàn",t:"monetizar, convertir en dinero",n:"6",c:"trabajo",e:[{b:"如何将流量变现？",bp:"Rúhé jiāng liúliàng biànxiàn?",bt:"¿Cómo monetizar el tráfico?"},{a:"有了粉丝之后，内容创作者需要思考如何变现。",ap:"Yǒu le fěnsī zhīhòu, nèiróng chuàngzuò zhě xūyào sīkǎo rúhé biànxiàn.",at:"Una vez que tienen seguidores, los creadores de contenido deben pensar cómo monetizar."}]},
+/* ── HSK 6 · VIAJES ── */
+{h:"跨文化",p:"kuà wénhuà",t:"intercultural",n:"6",c:"viajes",e:[{b:"这是跨文化交流。",bp:"Zhè shì kuà wénhuà jiāoliú.",bt:"Este es un intercambio intercultural."},{a:"跨文化沟通能力在国际工作中非常重要。",ap:"Kuà wénhuà gōutōng nénglì zài guójì gōngzuò zhōng fēicháng zhòngyào.",at:"La capacidad de comunicación intercultural es muy importante en el trabajo internacional."}]},
+{h:"沉浸式",p:"chénjìn shì",t:"inmersivo",n:"6",c:"viajes",e:[{b:"沉浸式旅游体验很受欢迎。",bp:"Chénjìn shì lǚyóu tǐyàn hěn shòu huānyíng.",bt:"Las experiencias de viaje inmersivas son muy populares."},{a:"沉浸式文化体验让游客更深入了解当地。",ap:"Chénjìn shì wénhuà tǐyàn ràng yóukè gèng shēnrù liǎojiě dāngdì.",at:"Las experiencias culturales inmersivas permiten a los turistas comprender mejor el lugar."}]},
+/* ── HSK 6 · SLANG ── */
+{h:"YYDS",p:"yǒngyuǎn de shén",t:"el mejor de siempre (slang)",n:"6",c:"slang",e:[{b:"这家餐厅YYDS！",bp:"Zhè jiā cāntīng YYDS!",bt:"¡Este restaurante es el mejor de siempre!"},{a:"他的演唱会真是YYDS，太震撼了。",ap:"Tā de yǎnchàng huì zhēn shì YYDS, tài zhènhàn le.",at:"Su concierto fue verdaderamente impresionante, el mejor de siempre."}]},
+{h:"卷王",p:"juǎn wáng",t:"el que más se esfuerza/compite (slang)",n:"6",c:"slang",e:[{b:"他是班里的卷王。",bp:"Tā shì bān lǐ de juǎn wáng.",bt:"Es el más aplicado de la clase."},{a:"公司里有几个卷王，每天工作到深夜。",ap:"Gōngsī lǐ yǒu jǐ gè juǎn wáng, měitiān gōngzuò dào shēnyè.",at:"En la empresa hay algunos que trabajan sin parar, todos los días hasta la madrugada."}]},
+{h:"凡尔赛",p:"fán ěr sài",t:"alardear sutilmente (slang)",n:"6",c:"slang",e:[{b:"他说话很凡尔赛。",bp:"Tā shuōhuà hěn fán ěr sài.",bt:"Habla de manera muy ostentosa sutilmente."},{a:"晒豪车和豪宅是典型的凡尔赛行为。",ap:"Shài háo chē hé háo zhái shì diǎnxíng de fán ěr sài xíngwéi.",at:"Presumir de coches y mansiones de lujo es un comportamiento típico de alarde sutil."}]},
+{h:"拿捏",p:"ná niē",t:"controlar perfectamente, dominar (slang)",n:"6",c:"slang",e:[{b:"她把这个角色拿捏得很好。",bp:"Tā bǎ zhège juésè ná niē de hěn hǎo.",bt:"Domina este personaje a la perfección."},{a:"他对谈判技巧的拿捏让对手无从反击。",ap:"Tā duì tánpàn jìqiǎo de ná niē ràng duìshǒu wú cóng fǎnjī.",at:"Su dominio perfecto de las técnicas de negociación dejó al oponente sin respuesta."}]},
+/* ── EXTRA HSK 3-4 GENERAL ── */
+{h:"记忆",p:"jìyì",t:"memoria, recuerdo",n:"3",c:"general",e:[{b:"那段记忆很珍贵。",bp:"Nà duàn jìyì hěn zhēnguì.",bt:"Ese recuerdo es muy valioso."},{a:"随着年龄增长，记忆力会逐渐下降。",ap:"Suízhe niánlíng zēngzhǎng, jìyì lì huì zhújiàn xiàjiàng.",at:"Con el paso del tiempo, la memoria va disminuyendo gradualmente."}]},
+{h:"理解",p:"lǐjiě",t:"entender, comprender",n:"3",c:"general",e:[{b:"我不理解。",bp:"Wǒ bù lǐjiě.",bt:"No entiendo."},{a:"相互理解是良好沟通的基础。",ap:"Xiānghù lǐjiě shì liánghǎo gōutōng de jīchǔ.",at:"La comprensión mutua es la base de una buena comunicación."}]},
+{h:"感谢",p:"gǎnxiè",t:"agradecer, gratitud",n:"3",c:"general",e:[{b:"非常感谢你的帮助。",bp:"Fēicháng gǎnxiè nǐ de bāngzhù.",bt:"Te agradezco mucho tu ayuda."},{a:"学会感谢身边的人是一种美德。",ap:"Xuéhuì gǎnxiè shēnbiān de rén shì yī zhǒng měidé.",at:"Aprender a agradecer a las personas que nos rodean es una virtud."}]},
+{h:"建议",p:"jiànyì",t:"sugerencia, sugerir",n:"3",c:"general",e:[{b:"你有什么建议？",bp:"Nǐ yǒu shénme jiànyì?",bt:"¿Tienes alguna sugerencia?"},{a:"医生建议他每天锻炼一个小时。",ap:"Yīshēng jiànyì tā měitiān duànliàn yī gè xiǎoshí.",at:"El médico le aconsejó hacer ejercicio una hora cada día."}]},
+{h:"解释",p:"jiěshì",t:"explicar, explicación",n:"3",c:"general",e:[{b:"请解释一下。",bp:"Qǐng jiěshì yīxià.",bt:"Por favor explica."},{a:"他对自己的行为作出了解释。",ap:"Tā duì zìjǐ de xíngwéi zuòchū le jiěshì.",at:"Dio una explicación de su comportamiento."}]},
+{h:"决定",p:"juédìng",t:"decidir, decisión",n:"3",c:"general",e:[{b:"你决定了吗？",bp:"Nǐ juédìng le ma?",bt:"¿Ya decidiste?"},{a:"这个决定将影响你的整个职业生涯。",ap:"Zhège juédìng jiāng yǐngxiǎng nǐ de zhěnggè zhíyè shēngyá.",at:"Esta decisión afectará toda tu carrera profesional."}]},
+{h:"表达",p:"biǎodá",t:"expresar, expresión",n:"4",c:"general",e:[{b:"我很难表达自己。",bp:"Wǒ hěn nán biǎodá zìjǐ.",bt:"Me cuesta mucho expresarme."},{a:"写作是一种很好的自我表达方式。",ap:"Xiězuò shì yī zhǒng hěn hǎo de zìwǒ biǎodá fāngshì.",at:"Escribir es una muy buena manera de expresarse."}]},
+{h:"沟通",p:"gōutōng",t:"comunicar, comunicación",n:"4",c:"general",e:[{b:"需要好好沟通。",bp:"Xūyào hǎohǎo gōutōng.",bt:"Hay que comunicarse bien."},{a:"有效的沟通是解决冲突的最佳方法。",ap:"Yǒuxiào de gōutōng shì jiějué chōngtū de zuì jiā fāngfǎ.",at:"La comunicación efectiva es el mejor método para resolver conflictos."}]},
+{h:"负责",p:"fùzé",t:"responsable, encargarse",n:"4",c:"trabajo",e:[{b:"我来负责这件事。",bp:"Wǒ lái fùzé zhè jiàn shì.",bt:"Me encargo de este asunto."},{a:"一个负责任的领导会为团队的失败承担责任。",ap:"Yī gè fùzérèn de lǐngdǎo huì wèi tuánduì de shībài chéngdān zérèn.",at:"Un líder responsable asume la responsabilidad de los fracasos del equipo."}]},
+{h:"困难",p:"kùnnán",t:"dificultad, difícil",n:"3",c:"general",e:[{b:"遇到困难不要放弃。",bp:"Yùdào kùnnán bùyào fàngqì.",bt:"Cuando te encuentres con dificultades, no te rindas."},{a:"面对困难的态度决定了你能否成功。",ap:"Miànduì kùnnán de tàidu juédìng le nǐ néng fǒu chénggōng.",at:"Tu actitud ante las dificultades determina si puedes tener éxito."}]},
+/* ── EXTRA VIAJES ── */
+{h:"风景",p:"fēngjǐng",t:"paisaje, scenery",n:"3",c:"viajes",e:[{b:"这里的风景很美。",bp:"Zhèlǐ de fēngjǐng hěn měi.",bt:"El paisaje aquí es muy bonito."},{a:"张家界的风景令人叹为观止。",ap:"Zhāngjiājiè de fēngjǐng lìng rén tàn wéi guānzhǐ.",at:"El paisaje de Zhangjiajie es impresionante."}]},
+{h:"特色",p:"tèsè",t:"característica especial",n:"3",c:"viajes",e:[{b:"这里有什么特色？",bp:"Zhèlǐ yǒu shénme tèsè?",bt:"¿Qué tiene de especial este lugar?"},{a:"每个城市都有自己独特的饮食特色。",ap:"Měi gè chéngshì dōu yǒu zìjǐ dútè de yǐnshí tèsè.",bt:"Cada ciudad tiene sus propias características gastronómicas únicas."}]},
+{h:"出发",p:"chūfā",t:"partir, salir",n:"3",c:"viajes",e:[{b:"我们几点出发？",bp:"Wǒmen jǐ diǎn chūfā?",bt:"¿A qué hora partimos?"},{a:"一切准备就绪，明天早上六点出发。",ap:"Yīqiē zhǔnbèi jiùxù, míngtiān zǎoshàng liù diǎn chūfā.",at:"Todo está listo, mañana a las seis de la mañana partimos."}]},
+{h:"抵达",p:"dǐdá",t:"llegar, arribar",n:"4",c:"viajes",e:[{b:"我们明天抵达。",bp:"Wǒmen míngtiān dǐdá.",bt:"Llegamos mañana."},{a:"飞机预计下午三点抵达北京首都机场。",ap:"Fēijī yùjì xiàwǔ sān diǎn dǐdá Běijīng shǒudū jīchǎng.",bt:"El avión tiene previsto llegar al Aeropuerto Capital de Pekín a las tres de la tarde."}]},
+{h:"退房",p:"tuì fáng",t:"hacer el check-out",n:"3",c:"viajes",e:[{b:"几点退房？",bp:"Jǐ diǎn tuì fáng?",bt:"¿A qué hora es el check-out?"},{a:"请在中午十二点之前退房。",ap:"Qǐng zài zhōngwǔ shí èr diǎn zhīqián tuì fáng.",at:"Por favor haga el check-out antes del mediodía."}]},
+{h:"换汇",p:"huàn huì",t:"cambiar divisas",n:"4",c:"viajes",e:[{b:"我需要换汇。",bp:"Wǒ xūyào huàn huì.",bt:"Necesito cambiar divisas."},{a:"在中国旅行建议提前换好人民币。",ap:"Zài Zhōngguó lǚxíng jiànyì tíqián huàn hǎo rénmínbì.",at:"Para viajar por China se recomienda cambiar renminbi con antelación."}]},
+{h:"自由行",p:"zìyóu xíng",t:"viaje independiente",n:"4",c:"viajes",e:[{b:"我喜欢自由行。",bp:"Wǒ xǐhuān zìyóu xíng.",bt:"Me gusta viajar de forma independiente."},{a:"自由行更灵活，可以按自己的计划游览。",ap:"Zìyóu xíng gèng línghuó, kěyǐ àn zìjǐ de jìhuà yóulǎn.",at:"El viaje independiente es más flexible, puedes visitar según tu propio plan."}]},
+/* ── EXTRA SLANG ── */
+{h:"摆烂",p:"bǎi làn",t:"dejar que todo se deteriore (slang)",n:"4",c:"slang",e:[{b:"他开始摆烂了。",bp:"Tā kāishǐ bǎi làn le.",bt:"Ha empezado a dejar que todo se deteriore."},{a:"连续加班一个月后，他彻底摆烂了。",ap:"Liánxù jiābān yī gè yuè hòu, tā chèdǐ bǎi làn le.",at:"Después de un mes haciendo horas extra consecutivas, se rindió completamente."}]},
+{h:"整活",p:"zhěng huó",t:"hacer algo creativo/viral (slang)",n:"4",c:"slang",e:[{b:"他又在整活了。",bp:"Tā yòu zài zhěng huó le.",bt:"Está haciendo algo creativo/viral otra vez."},{a:"这个博主特别会整活，视频总是很有意思。",ap:"Zhège bókǔ tèbié huì zhěng huó, shìpín zǒng shì hěn yǒuyìsi.",at:"Este blogger es muy bueno creando contenido creativo, sus vídeos siempre son interesantes."}]},
+{h:"网红",p:"wǎnghóng",t:"influencer (slang)",n:"4",c:"slang",e:[{b:"她是一个网红。",bp:"Tā shì yī gè wǎnghóng.",bt:"Ella es una influencer."},{a:"成为网红不容易，需要持续创作有价值的内容。",ap:"Chéngwéi wǎnghóng bù róngyì, xūyào chíxù chuàngzuò yǒu jiàzhí de nèiróng.",at:"No es fácil convertirse en influencer, hay que crear contenido valioso de forma continua."}]},
+{h:"种草",p:"zhòng cǎo",t:"recomendar algo para que lo compres (slang)",n:"4",c:"slang",e:[{b:"被她种草了这款口红。",bp:"Bèi tā zhòng cǎo le zhè kuǎn kǒuhóng.",bt:"Me convenció de comprar este pintalabios."},{a:"小红书上的博主经常种草各种产品。",ap:"Xiǎohóngshū shàng de bókǔ jīngcháng zhòng cǎo gèzhǒng chǎnpǐn.",at:"Los bloggers de Xiaohongshu recomiendan constantemente todo tipo de productos."}]},
+{h:"拔草",p:"bá cǎo",t:"dejar de querer algo que antes querías (slang)",n:"4",c:"slang",e:[{b:"用了以后直接拔草。",bp:"Yòng le yǐhòu zhíjiē bá cǎo.",bt:"Después de usarlo, directamente lo descarté."},{a:"看到差评后，我对这款产品拔草了。",ap:"Kàndào chā píng hòu, wǒ duì zhè kuǎn chǎnpǐn bá cǎo le.",at:"Después de ver las malas reseñas, descarté este producto."}]},
+{h:"氛围感",p:"fēnwéi gǎn",t:"sensación de ambiente (slang)",n:"5",c:"slang",e:[{b:"这家咖啡厅很有氛围感。",bp:"Zhè jiā kāfēitīng hěn yǒu fēnwéi gǎn.",bt:"Esta cafetería tiene mucho ambiente."},{a:"摄影师擅长捕捉有氛围感的瞬间。",ap:"Shèyǐngshī shàncháng bǔzhuō yǒu fēnwéi gǎn de shùnjiān.",at:"El fotógrafo es bueno capturando momentos llenos de atmósfera."}]},
+{h:"显眼包",p:"xiǎnyǎn bāo",t:"persona que llama mucho la atención (slang)",n:"5",c:"slang",e:[{b:"他是班里的显眼包。",bp:"Tā shì bān lǐ de xiǎnyǎn bāo.",bt:"Es el más llamativo de la clase."},{a:"她穿了一身荧光黄，成了人群中的显眼包。",ap:"Tā chuān le yī shēn yíngguāng huáng, chéng le rénqún zhōng de xiǎnyǎn bāo.",at:"Vistió de amarillo fluorescente y se convirtió en el centro de todas las miradas."}]},
+{h:"卡bug",p:"kǎ bug",t:"aprovechar un fallo del sistema (slang)",n:"5",c:"slang",e:[{b:"他在游戏里卡bug。",bp:"Tā zài yóuxì lǐ kǎ bug.",bt:"Está aprovechando un bug en el juego."},{a:"有人发现了超市系统的漏洞，成功卡bug买到了打折商品。",ap:"Yǒu rén fāxiàn le chāoshì xìtǒng de lòudòng, chénggōng kǎ bug mǎidào le dǎzhé shāngpǐn.",at:"Alguien encontró una laguna en el sistema del supermercado y logró aprovecharla para comprar productos rebajados."}]},
+/* ── EXTRA HSK 5-6 TRABAJO ── */
+{h:"孵化",p:"fūhuà",t:"incubar (startups)",n:"5",c:"trabajo",e:[{b:"这是创业孵化器。",bp:"Zhè shì chuàngyè fūhuà qì.",bt:"Esta es una incubadora de startups."},{a:"许多成功的企业都是从孵化器中诞生的。",ap:"Xǔduō chénggōng de qǐyè dōu shì cóng fūhuà qì zhōng dànshēng de.",at:"Muchas empresas exitosas nacieron de incubadoras."}]},
+{h:"赛道",p:"sàidào",t:"sector de mercado, nicho (slang biz)",n:"5",c:"trabajo",e:[{b:"新能源是热门赛道。",bp:"Xīn néngyuán shì rèmén sàidào.",bt:"La nueva energía es un sector de mercado en auge."},{a:"选择正确的赛道比努力更重要。",ap:"Xuǎnzé zhèngquè de sàidào bǐ nǔlì gèng zhòngyào.",at:"Elegir el sector correcto es más importante que el esfuerzo."}]},
+{h:"壁垒",p:"bìlěi",t:"barrera de entrada",n:"5",c:"trabajo",e:[{b:"技术是最高的壁垒。",bp:"Jìshù shì zuì gāo de bìlěi.",bt:"La tecnología es la mayor barrera de entrada."},{a:"建立强大的技术壁垒是企业竞争的关键。",ap:"Jiànlì qiángdà de jìshù bìlěi shì qǐyè jìngzhēng de guānjiàn.",at:"Establecer fuertes barreras tecnológicas es clave para la competencia empresarial."}]},
+{h:"落地",p:"luòdì",t:"aterrizar, implementar",n:"5",c:"trabajo",e:[{b:"计划需要落地执行。",bp:"Jìhuà xūyào luòdì zhíxíng.",bt:"El plan necesita ser implementado."},{a:"再好的战略，没有落地执行都是空谈。",ap:"Zài hǎo de zhànlüè, méiyǒu luòdì zhíxíng dōu shì kōngtán.",at:"Por buena que sea la estrategia, sin implementación es solo palabrería."}]},
+{h:"复盘",p:"fùpán",t:"revisar y analizar (post-mortem)",n:"5",c:"trabajo",e:[{b:"我们要复盘这次失败。",bp:"Wǒmen yào fùpán zhè cì shībài.",bt:"Tenemos que analizar este fracaso."},{a:"每次项目结束后，复盘是提高的好方法。",ap:"Měi cì xiàngmù jiéshù hòu, fùpán shì tígāo de hǎo fāngfǎ.",at:"Después de cada proyecto, el análisis retrospectivo es un buen método para mejorar."}]},
+{h:"背调",p:"bèi diào",t:"verificación de antecedentes",n:"5",c:"trabajo",e:[{b:"入职前要做背调。",bp:"Rùzhí qián yào zuò bèi diào.",bt:"Antes de incorporarse hay que hacer una verificación de antecedentes."},{a:"猎头公司会对候选人进行详细的背调。",ap:"Liètóu gōngsī huì duì hòuxuǎn rén jìnxíng xiángxì de bèi diào.",at:"Las empresas de headhunting realizan verificaciones detalladas de antecedentes de los candidatos."}]},
+/* ── EXTRA HSK 6 GENERAL ── */
+{h:"博弈",p:"bóyì",t:"juego estratégico, pugna",n:"6",c:"general",e:[{b:"这是一场博弈。",bp:"Zhè shì yī chǎng bóyì.",bt:"Esto es una pugna estratégica."},{a:"国际贸易谈判是大国之间的博弈。",ap:"Guójì màoyì tánpàn shì dàguó zhī jiān de bóyì.",at:"Las negociaciones de comercio internacional son una pugna estratégica entre las grandes potencias."}]},
+{h:"催化",p:"cuīhuà",t:"catalizar, acelerar",n:"6",c:"general",e:[{b:"疫情催化了数字化转型。",bp:"Yìqíng cuīhuà le shùzì huà zhuǎnxíng.",bt:"La pandemia catalizó la transformación digital."},{a:"政策支持催化了新能源行业的快速发展。",ap:"Zhèngcè zhīchí cuīhuà le xīn néngyuán hángyè de kuàisù fāzhǎn.",at:"El apoyo de las políticas catalizó el rápido desarrollo del sector de las energías renovables."}]},
+{h:"赋予",p:"fùyǔ",t:"otorgar, conferir",n:"6",c:"general",e:[{b:"法律赋予公民权利。",bp:"Fǎlǜ fùyǔ gōngmín quánlì.",bt:"La ley otorga derechos a los ciudadanos."},{a:"创作者有责任思考作品被赋予的意义。",ap:"Chuàngzuò zhě yǒu zérèn sīkǎo zuòpǐn bèi fùyǔ de yìyì.",at:"Los creadores tienen la responsabilidad de reflexionar sobre el significado que se confiere a sus obras."}]},
+{h:"蓬勃",p:"péngbó",t:"vigoroso, floreciente",n:"6",c:"general",e:[{b:"经济蓬勃发展。",bp:"Jīngjì péngbó fāzhǎn.",bt:"La economía está floreciendo."},{a:"改革开放以来，中国经济呈现出蓬勃发展的态势。",ap:"Gǎigé kāifàng yǐlái, Zhōngguó jīngjì chéngxiàn chū péngbó fāzhǎn de tàishì.",at:"Desde la reforma y apertura, la economía china ha mostrado una tendencia de desarrollo vigoroso."}]},
+{h:"沦陷",p:"lúnxiàn",t:"caer, sucumbir",n:"6",c:"general",e:[{b:"她沦陷在这部剧里了。",bp:"Tā lúnxiàn zài zhè bù jù lǐ le.",bt:"Ha caído rendida ante esta serie."},{a:"不少人沦陷于短视频的魔力，无法自拔。",ap:"Bù shǎo rén lúnxiàn yú duǎn shìpín de mólì, wúfǎ zìbá.",at:"Muchas personas han sucumbido al encanto de los vídeos cortos y no pueden escapar."}]},
+/* ── EXTRA HSK 5-6 SLANG ── */
+{h:"爷青回",p:"yé qīng huí",t:"nostalgia de la juventud (slang)",n:"5",c:"slang",e:[{b:"这首歌让我爷青回。",bp:"Zhè shǒu gē ràng wǒ yé qīng huí.",bt:"Esta canción me trae nostalgia de mi juventud."},{a:"老游戏重制版一出，粉丝们纷纷感叹爷青回。",ap:"Lǎo yóuxì zhòngzhì bǎn yī chū, fěnsī men fēnfēn gǎntàn yé qīng huí.",at:"Cuando salió la versión remasterizada del antiguo juego, los fans exclamaron con nostalgia."}]},
+{h:"出圈",p:"chū quān",t:"hacerse viral, salir de su nicho",n:"5",c:"slang",e:[{b:"这个视频出圈了。",bp:"Zhège shìpín chū quān le.",bt:"Este vídeo se ha hecho viral."},{a:"她靠一首歌出圈，成为了全国知名的歌手。",ap:"Tā kào yī shǒu gē chū quān, chéng wéi le quánguó zhīmíng de gēshǒu.",bt:"Gracias a una canción se hizo viral y se convirtió en una cantante famosa en todo el país."}]},
+{h:"塌房",p:"tā fáng",t:"caída de imagen de un famoso (slang)",n:"5",c:"slang",e:[{b:"他最近塌房了。",bp:"Tā zuìjìn tā fáng le.",bt:"Su imagen cayó recientemente."},{a:"明星塌房事件让粉丝感到失望和心碎。",ap:"Míngxīng tā fáng shìjiàn ràng fěnsī gǎndào shīwàng hé xīnsuì.",at:"El derrumbe de imagen de una estrella deja a los fans decepcionados y con el corazón roto."}]},
+{h:"嗑CP",p:"kè CP",t:"hacer shipping de una pareja (slang)",n:"5",c:"slang",e:[{b:"粉丝疯狂嗑这对CP。",bp:"Fěnsī fēngkuáng kè zhè duì CP.",bt:"Los fans están haciendo shipping de esta pareja como locos."},{a:"他们的化学反应太好了，难怪粉丝都爱嗑这对CP。",ap:"Tāmen de huàxué fǎnyìng tài hǎo le, nánguài fěnsī dōu ài kè zhè duì CP.",at:"Su química es increíble, no es de extrañar que los fans adoren hacer shipping de esta pareja."}]},
+{h:"整顿职场",p:"zhěngdùn zhíchǎng",t:"plantar cara en el trabajo (slang)",n:"6",c:"slang",e:[{b:"新人整顿职场。",bp:"Xīnrén zhěngdùn zhíchǎng.",bt:"Los recién llegados plantan cara en el trabajo."},{a:"Z世代不惯着，敢于整顿不合理的职场文化。",ap:"Z shìdài bù guǎnzhe, gǎnyú zhěngdùn bù hélǐ de zhíchǎng wénhuà.",at:"La generación Z no lo tolera y se atreve a confrontar la cultura laboral irracional."}]},
+{h:"精神内耗",p:"jīngshén nèihào",t:"desgaste mental interno (slang)",n:"6",c:"slang",e:[{b:"我最近精神内耗严重。",bp:"Wǒ zuìjìn jīngshén nèihào yánzhòng.",bt:"Últimamente tengo un desgaste mental interno muy intenso."},{a:"过度焦虑和自我怀疑会造成严重的精神内耗。",ap:"Guòdù jiāolǜ hé zìwǒ huáiyí huì zàochéng yánzhòng de jīngshén nèihào.",at:"La ansiedad excesiva y la duda de uno mismo provocan un desgaste mental interno grave."}]},
+/* EXTRA GENERAL HSK 3-4 para completar 300 */
+{h:"安全",p:"ānquán",t:"seguridad, seguro",n:"3",c:"general",e:[{b:"注意安全。",bp:"Zhùyì ānquán.",bt:"Ten cuidado con la seguridad."},{a:"网络安全是现代社会的重要议题。",ap:"Wǎngluò ānquán shì xiàndài shèhuì de zhòngyào yìtí.",at:"La ciberseguridad es un tema importante en la sociedad moderna."}]},
+{h:"比较",p:"bǐjiào",t:"comparar, relativamente",n:"3",c:"general",e:[{b:"这个比较好。",bp:"Zhège bǐjiào hǎo.",bt:"Este es relativamente mejor."},{a:"比较不同的方案有助于做出最佳决策。",ap:"Bǐjiào bùtóng de fāng'àn yǒu zhù yú zuòchū zuì jiā juécè.",at:"Comparar diferentes planes ayuda a tomar la mejor decisión."}]},
+{h:"继续",p:"jìxù",t:"continuar, seguir",n:"3",c:"general",e:[{b:"请继续说。",bp:"Qǐng jìxù shuō.",bt:"Por favor continúa hablando."},{a:"无论遇到什么困难，都要继续前进。",ap:"Wúlùn yùdào shénme kùnnán, dōu yào jìxù qiánjìn.",at:"No importa las dificultades que encuentres, siempre hay que seguir adelante."}]},
+{h:"完成",p:"wánchéng",t:"completar, terminar",n:"3",c:"trabajo",e:[{b:"任务完成了。",bp:"Rènwù wánchéng le.",bt:"La tarea está completada."},{a:"按时完成任务是职业素养的基本要求。",ap:"Ànshí wánchéng rènwù shì zhíyè sùyǎng de jīběn yāoqiú.",bt:"Completar las tareas a tiempo es un requisito básico del profesionalismo."}]},
+{h:"注意",p:"zhùyì",t:"prestar atención, tener cuidado",n:"3",c:"general",e:[{b:"请注意安全。",bp:"Qǐng zhùyì ānquán.",bt:"Por favor ten cuidado."},{a:"驾驶时必须注意周围的交通状况。",ap:"Jiàshǐ shí bìxū zhùyì zhōuwéi de jiāotōng zhuàngkuàng.",at:"Al conducir hay que prestar atención al tráfico alrededor."}]},
+{h:"联系",p:"liánxì",t:"contactar, conexión",n:"3",c:"general",e:[{b:"保持联系。",bp:"Bǎochí liánxì.",bt:"Mantente en contacto."},{a:"毕业后和老朋友保持联系很重要。",ap:"Bìyè hòu hé lǎo péngyou bǎochí liánxì hěn zhòngyào.",at:"Después de graduarse es importante mantenerse en contacto con los viejos amigos."}]},
+{h:"确认",p:"quèrèn",t:"confirmar",n:"4",c:"trabajo",e:[{b:"请确认一下。",bp:"Qǐng quèrèn yīxià.",bt:"Por favor confírma."},{a:"在签合同前，务必确认所有细节。",ap:"Zài qiān hétong qián, wùbì quèrèn suǒyǒu xìjié.",at:"Antes de firmar el contrato, asegúrate de confirmar todos los detalles."}]},
+{h:"管理",p:"guǎnlǐ",t:"gestionar, administrar",n:"4",c:"trabajo",e:[{b:"他负责管理团队。",bp:"Tā fùzé guǎnlǐ tuánduì.",bt:"Él es responsable de gestionar el equipo."},{a:"良好的时间管理能大幅提高生产力。",ap:"Liánghǎo de shíjiān guǎnlǐ néng dàfú tígāo shēngchǎnlì.",at:"Una buena gestión del tiempo puede aumentar enormemente la productividad."}]},
+{h:"分析",p:"fēnxī",t:"analizar, análisis",n:"4",c:"trabajo",e:[{b:"我来分析一下。",bp:"Wǒ lái fēnxī yīxià.",bt:"Déjame analizarlo."},{a:"数据分析是现代商业决策的基础。",ap:"Shùjù fēnxī shì xiàndài shāngyè juécè de jīchǔ.",at:"El análisis de datos es la base de las decisiones empresariales modernas."}]},
+{h:"优先",p:"yōuxiān",t:"prioridad, dar prioridad",n:"4",c:"trabajo",e:[{b:"这件事要优先处理。",bp:"Zhè jiàn shì yào yōuxiān chǔlǐ.",bt:"Hay que dar prioridad a este asunto."},{a:"懂得区分轻重缓急、合理优先处理任务是职场必备技能。",ap:"Dǒng de qūfēn qīngzhòng huǎnjí, hélǐ yōuxiān chǔlǐ rènwù shì zhíchǎng bìbèi jìnéng.",at:"Saber distinguir la urgencia e importancia y priorizar tareas adecuadamente es una habilidad indispensable en el trabajo."}]},
+{h:"反馈",p:"fǎnkuì",t:"retroalimentación, feedback",n:"4",c:"trabajo",e:[{b:"请给我反馈。",bp:"Qǐng gěi wǒ fǎnkuì.",bt:"Por favor dame feedback."},{a:"及时的反馈有助于员工不断进步。",ap:"Jíshí de fǎnkuì yǒu zhù yú yuángōng bùduàn jìnbù.",at:"El feedback oportuno ayuda a los empleados a mejorar continuamente."}]},
+{h:"培训",p:"péixùn",t:"formación, capacitación",n:"4",c:"trabajo",e:[{b:"新员工需要培训。",bp:"Xīn yuángōng xūyào péixùn.",bt:"Los nuevos empleados necesitan formación."},{a:"公司定期为员工提供专业技能培训。",ap:"Gōngsī dìngqī wèi yuángōng tígōng zhuānyè jìnéng péixùn.",at:"La empresa proporciona regularmente formación en habilidades profesionales a los empleados."}]},
+{h:"晋升",p:"jìnshēng",t:"ascenso, promoción",n:"4",c:"trabajo",e:[{b:"他得到了晋升。",bp:"Tā dédào le jìnshēng.",bt:"Recibió un ascenso."},{a:"努力工作和展现价值是获得晋升的关键。",ap:"Nǔlì gōngzuò hé zhǎnxiàn jiàzhí shì huòdé jìnshēng de guānjiàn.",at:"Trabajar duro y demostrar valor son clave para conseguir un ascenso."}]},
+{h:"需求",p:"xūqiú",t:"necesidad, demanda",n:"4",c:"trabajo",e:[{b:"客户有新需求。",bp:"Kèhù yǒu xīn xūqiú.",bt:"El cliente tiene nuevos requisitos."},{a:"了解市场需求是产品开发的第一步。",ap:"Liǎojiě shìchǎng xūqiú shì chǎnpǐn kāifā de dì yī bù.",at:"Comprender la demanda del mercado es el primer paso en el desarrollo de productos."}]},
+{h:"方案",p:"fāng'àn",t:"plan, propuesta",n:"4",c:"trabajo",e:[{b:"我有个新方案。",bp:"Wǒ yǒu gè xīn fāng'àn.",bt:"Tengo una nueva propuesta."},{a:"我们需要提出一个可行的解决方案。",ap:"Wǒmen xūyào tíchū yī gè kěxíng de jiějué fāng'àn.",at:"Necesitamos proponer una solución viable."}]},
+{h:"流量",p:"liúliàng",t:"tráfico (web/redes sociales)",n:"4",c:"slang",e:[{b:"这个账号流量很大。",bp:"Zhège zhànghào liúliàng hěn dà.",bt:"Esta cuenta tiene mucho tráfico."},{a:"在流量为王的时代，如何吸引注意力是关键。",ap:"Zài liúliàng wéi wáng de shídài, rúhé xīyǐn zhùyì lì shì guānjiàn.",at:"En la era en que el tráfico es el rey, saber atraer la atención es fundamental."}]},
+{h:"人设",p:"rén shè",t:"imagen pública construida (slang)",n:"4",c:"slang",e:[{b:"他的人设是学霸。",bp:"Tā de rén shè shì xuébà.",bt:"Su imagen pública es la de un estudiante brillante."},{a:"很多明星精心打造自己的人设来吸引粉丝。",ap:"Hěn duō míngxīng jīngxīn dǎzào zìjǐ de rén shè lái xīyǐn fěnsī.",at:"Muchas estrellas construyen cuidadosamente su imagen para atraer a los fans."}]},
+{h:"吐槽",p:"tǔcáo",t:"criticar/quejarse con humor (slang)",n:"3",c:"slang",e:[{b:"他在吐槽老板。",bp:"Tā zài tǔcáo lǎobǎn.",bt:"Está criticando/quejándose del jefe con humor."},{a:"这个节目专门让观众吐槽各种社会现象。",ap:"Zhège jiémù zhuānmén ràng guānzhòng tǔcáo gèzhǒng shèhuì xiànxiàng.",at:"Este programa invita a los espectadores a criticar con humor todo tipo de fenómenos sociales."}]},
+{h:"冲浪",p:"chōnglàng",t:"navegar por internet (slang)",n:"3",c:"slang",e:[{b:"我在网上冲浪。",bp:"Wǒ zài wǎngshàng chōnglàng.",bt:"Estoy navegando por internet."},{a:"每天晚上睡前刷一会儿手机冲浪是很多人的习惯。",ap:"Měitiān wǎnshàng shuì qián shuā yīhuìr shǒujī chōnglàng shì hěn duō rén de xíguàn.",at:"Muchas personas tienen el hábito de navegar un rato por el móvil antes de dormir."}]},
+{h:"好家伙",p:"hǎo jiāhuo",t:"expresión de sorpresa (slang)",n:"3",c:"slang",e:[{b:"好家伙，这也太厉害了！",bp:"Hǎo jiāhuo, zhè yě tài lìhài le!",bt:"¡Vaya, esto es increíblemente impresionante!"},{a:"好家伙，他一个人吃了三碗饭，太能吃了。",ap:"Hǎo jiāhuo, tā yī gè rén chī le sān wǎn fàn, tài néng chī le.",at:"¡Vaya, se comió él solo tres boles de arroz, come una barbaridad!"}]},
+{h:"加油",p:"jiāyóu",t:"ánimo, adelante",n:"3",c:"general",e:[{b:"加油！你可以的！",bp:"Jiāyóu! Nǐ kěyǐ de!",bt:"¡Ánimo! ¡Tú puedes!"},{a:"比赛虽然困难，但只要加油就有希望。",ap:"Bǐsài suīrán kùnnán, dàn zhǐyào jiāyóu jiù yǒu xīwàng.",at:"Aunque la competición es difícil, mientras te esfuerces hay esperanza."}]},
+{h:"稳住",p:"wěn zhù",t:"mantén la calma, aguanta (slang)",n:"4",c:"slang",e:[{b:"稳住，别慌！",bp:"Wěn zhù, bié huāng!",bt:"¡Cálmate, no te asustes!"},{a:"在股市崩盘时，专家们劝投资者稳住。",ap:"Zài gǔshì bēngpán shí, zhuānjiā men quàn tóuzī zhě wěn zhù.",at:"Durante el desplome del mercado de valores, los expertos aconsejaron a los inversores mantener la calma."}]},
+{h:"踩雷",p:"cǎi léi",t:"caer en una trampa/mala elección (slang)",n:"4",c:"slang",e:[{b:"买这个产品踩雷了。",bp:"Mǎi zhège chǎnpǐn cǎi léi le.",bt:"Compré este producto y fue una mala elección."},{a:"看攻略可以帮助旅游时避免踩雷。",ap:"Kàn gōnglüè kěyǐ bāngzhù lǚyóu shí bìmiǎn cǎi léi.",at:"Leer guías de viaje puede ayudarte a evitar malas elecciones cuando viajas."}]},
+{h:"打工人",p:"dǎgōng rén",t:"trabajador/currante (slang autoirónico)",n:"4",c:"slang",e:[{b:"打工人，打工魂！",bp:"Dǎgōng rén, dǎgōng hún!",bt:"¡Currante hasta el alma!"},{a:"每天早上挤地铁上班，真是典型的打工人生活。",ap:"Měitiān zǎoshàng jǐ dìtiě shàngbān, zhēn shì diǎnxíng de dǎgōng rén shēnghuó.",at:"Apretujarse en el metro cada mañana para ir al trabajo es la vida típica del currante."}]},
+{h:"裂变",p:"lièbiàn",t:"crecimiento viral, fisión",n:"5",c:"trabajo",e:[{b:"产品实现了裂变增长。",bp:"Chǎnpǐn shíxiàn le lièbiàn zēngzhǎng.",bt:"El producto logró un crecimiento viral."},{a:"好的产品能通过用户口碑实现自然裂变。",ap:"Hǎo de chǎnpǐn néng tōngguò yònghù kǒubēi shíxiàn zìrán lièbiàn.",at:"Un buen producto puede lograr un crecimiento viral natural a través del boca a boca de los usuarios."}]},
+{h:"标签",p:"biāoqiān",t:"etiqueta, tag",n:"4",c:"slang",e:[{b:"不要给我贴标签。",bp:"Bùyào gěi wǒ tiē biāoqiān.",bt:"No me pongas etiquetas."},{a:"社交媒体让人们习惯于给自己和他人贴标签。",ap:"Shèjiāo méitǐ ràng rénmen xíguàn yú gěi zìjǐ hé tārén tiē biāoqiān.",at:"Las redes sociales hacen que la gente se acostumbre a ponerse etiquetas a sí misma y a los demás."}]},
+{h:"高光时刻",p:"gāoguāng shíkè",t:"momento culminante, highlight",n:"5",c:"general",e:[{b:"这是我的高光时刻。",bp:"Zhè shì wǒ de gāoguāng shíkè.",bt:"Este es mi momento culminante."},{a:"人生中的高光时刻往往来自于长期的努力。",ap:"Rénshēng zhōng de gāoguāng shíkè wǎngwǎng láizì yú chángqī de nǔlì.",at:"Los momentos culminantes de la vida suelen venir del esfuerzo a largo plazo."}]},
+{h:"走心",p:"zǒu xīn",t:"sincero, hecho con el corazón (slang)",n:"4",c:"slang",e:[{b:"这份礼物很走心。",bp:"Zhè fèn lǐwù hěn zǒu xīn.",bt:"Este regalo está hecho con mucho cariño."},{a:"走心的文案比华丽的广告更能打动人。",ap:"Zǒu xīn de wénàn bǐ huálì de guǎnggào gèng néng dǎdòng rén.",at:"Los textos sinceros conmueven más a la gente que los anuncios espectaculares."}]},
+{h:"硬核",p:"yìng hé",t:"hardcore, de alto nivel (slang)",n:"5",c:"slang",e:[{b:"这个游戏太硬核了。",bp:"Zhège yóuxì tài yìng hé le.",bt:"Este juego es demasiado hardcore."},{a:"他是一个硬核程序员，能解决各种复杂问题。",ap:"Tā shì yī gè yìng hé chéngxùyuán, néng jiějué gèzhǒng fùzá wèntí.",at:"Es un programador hardcore que puede resolver todo tipo de problemas complejos."}]},
+];
+
+/* ══ STATE ══════════════════════════════════════════════════ */
+let currentLevel = 'all';
+let currentCat   = 'all';
+let currentMode  = 'learn';
+let currentWord  = '';
+let revealed     = false;
+let deck         = [];   // filtered+shuffled deck
+let deckIndex    = 0;
+
+const LS_SEEN  = 'hsk_seen_v4';
+const LS_STATS = 'hsk_stats_v4';
+
+function getHistory(){ try{return JSON.parse(localStorage.getItem(LS_SEEN)||'{}')}catch{return{}} }
+function getStats(){   try{return JSON.parse(localStorage.getItem(LS_STATS)||'{"seen":0,"ok":0,"fail":0}')}catch{return{seen:0,ok:0,fail:0}} }
+function saveHistory(h){ try{localStorage.setItem(LS_SEEN,JSON.stringify(h))}catch{} }
+function saveStats(s){   try{localStorage.setItem(LS_STATS,JSON.stringify(s))}catch{} }
+function addToHistory(w,r){ const h=getHistory(); h[w]={rating:r||'seen',ts:Date.now()}; saveHistory(h); }
+function bumpStat(a){ const s=getStats(); if(a==='seen')s.seen++; else if(a==='ok')s.ok++; else if(a==='fail')s.fail++; saveStats(s); renderStats(); }
+function renderStats(){
+  const s=getStats();
+  document.getElementById('statSeen').textContent=s.seen+' vistas';
+  document.getElementById('statOk').textContent=s.ok+' bien';
+  document.getElementById('statFail').textContent=s.fail+' repasar';
+  document.getElementById('seenCount').textContent=Object.keys(getHistory()).length;
+}
+function renderSeenPanel(){
+  const h=getHistory(), chips=document.getElementById('seenChips');
+  chips.innerHTML='';
+  const entries=Object.entries(h).sort((a,b)=>b[1].ts-a[1].ts);
+  if(!entries.length){chips.innerHTML='<span style="color:var(--muted);font-size:.74rem;font-family:\'Noto Sans SC\',sans-serif">Sin palabras todavía</span>';return;}
+  entries.forEach(([w,d])=>{
+    const r=d.rating,c=document.createElement('span');
+    c.className='seen-chip'+(r==='easy'||r==='good'?' ok':r==='fail'?' fail':r==='hard'?' hard':'');
+    c.textContent=w; c.title=r; chips.appendChild(c);
+  });
+}
+
+/* ── Deck management ── */
+function buildDeck(){
+  let filtered = CARDS.filter(c=>{
+    const lvlOk = currentLevel==='all' || c.n===currentLevel;
+    const catOk = currentCat==='all'   || c.c===currentCat;
+    return lvlOk && catOk;
+  });
+  // shuffle
+  for(let i=filtered.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [filtered[i],filtered[j]]=[filtered[j],filtered[i]];
+  }
+  deck=filtered; deckIndex=0;
+  updateCounter();
+}
+function updateCounter(){
+  const total=deck.length;
+  const current=total>0?(deckIndex%total)+1:0;
+  document.getElementById('counterBadge').textContent=current+'/'+total;
+}
+
+/* ── Controls ── */
+function setLevel(n){
+  currentLevel=n;
+  document.querySelectorAll('.level-btn').forEach(b=>b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  buildDeck(); showCard();
+}
+function setCat(el,cat){
+  currentCat=cat;
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  buildDeck(); showCard();
+}
+function setMode(m){
+  currentMode=m;
+  document.getElementById('modeLearn').classList.toggle('active',m==='learn');
+  document.getElementById('modeReview').classList.toggle('active',m==='review');
+}
+function shuffleCards(){ buildDeck(); showCard(); }
+function toggleSeen(){ const p=document.getElementById('seenPanel'); p.classList.toggle('show'); if(p.classList.contains('show'))renderSeenPanel(); }
+function clearHistory(){ if(!confirm('¿Borrar todo el historial? 🗑'))return; localStorage.removeItem(LS_SEEN); localStorage.removeItem(LS_STATS); renderStats(); renderSeenPanel(); }
+function speakCurrent(){ if(currentWord) speak(currentWord); }
+function handleHanziTap(){ if(currentMode==='review'&&!revealed) revealCard(); else speakCurrent(); }
+function revealCard(){
+  revealed=true;
+  document.getElementById('reviewVeil').classList.remove('show');
+  document.getElementById('cardBody').classList.remove('hidden');
+  document.getElementById('ankiRow').classList.add('show');
+  document.getElementById('audioHint').textContent='点击汉字听发音 · Toca para escuchar';
+}
+function rateCard(rating){
+  if(!currentWord) return;
+  addToHistory(currentWord,rating);
+  if(rating==='easy'||rating==='good') bumpStat('ok');
+  else if(rating==='fail') bumpStat('fail');
+  renderSeenPanel(); nextCard();
+}
+
+/* ── Show card ── */
+function nextCard(){
+  if(!deck.length){ document.getElementById('errMsg').textContent='No hay palabras para este filtro.'; document.getElementById('errMsg').classList.add('show'); return; }
+  document.getElementById('errMsg').classList.remove('show');
+  if(deckIndex>=deck.length) deckIndex=0;
+  showCard();
+  deckIndex++;
+  updateCounter();
+}
+function showCard(){
+  if(!deck.length) return;
+  const c=deck[deckIndex%deck.length];
+  currentWord=c.h; revealed=false;
+
+  document.getElementById('hanziChar').textContent=c.h;
+  document.getElementById('hanziSection').dataset.char=c.h;
+  document.getElementById('pinyinText').textContent=c.p;
+  document.getElementById('translationText').textContent=c.t;
+  document.getElementById('levelBadge').textContent='HSK '+c.n;
+  const catNames={general:'通用',trabajo:'职场',viajes:'旅游',slang:'网络'};
+  document.getElementById('catBadge').textContent=catNames[c.c]||c.c;
+
+  const exBlock=document.getElementById('examplesBlock');
+  exBlock.innerHTML='<div class="lbl" style="margin-bottom:8px">Frases de estudio</div>';
+  (c.e||[]).forEach((ex,i,arr)=>{
+    const wrap=document.createElement('div');
+    wrap.style.marginBottom=i<arr.length-1?'13px':'0';
+    const isBasic=(ex.b!==undefined);
+    const hanziTxt=isBasic?ex.b:ex.a;
+    const pinyinTxt=isBasic?ex.bp:ex.ap;
+    const esTxt=isBasic?ex.bt:ex.at;
+    const tagLabel=isBasic?'基础 · Básico':'进阶 · Avanzado';
+    const tagClass=isBasic?'basic':'advanced';
+    const safeH=(hanziTxt||'').replace(/'/g,"\\'");
+    wrap.innerHTML=
+      '<span class="ex-tag '+tagClass+'">'+tagLabel+'</span>'+
+      '<div class="ex-row">'+
+        '<button class="ex-speak" onclick="speak(\''+safeH+'\')" title="Escuchar frase">🔊</button>'+
+        '<div class="ex-content">'+
+          '<div class="ex-hanzi" onclick="speak(\''+safeH+'\')">'+hanziTxt+'</div>'+
+          '<div class="ex-pinyin">'+pinyinTxt+'</div>'+
+          '<div class="ex-es">'+esTxt+'</div>'+
+        '</div>'+
+      '</div>';
+    exBlock.appendChild(wrap);
+  });
+
+  const veil=document.getElementById('reviewVeil'),
+        body=document.getElementById('cardBody'),
+        ankiRow=document.getElementById('ankiRow'),
+        hint=document.getElementById('audioHint');
+  if(currentMode==='review'){
+    veil.classList.add('show'); body.classList.add('hidden');
+    ankiRow.classList.remove('show'); hint.textContent='点击翻转 · Toca para revelar';
+  }else{
+    veil.classList.remove('show'); body.classList.remove('hidden');
+    ankiRow.classList.remove('show'); hint.textContent='点击汉字听发音 · Toca para escuchar';
+  }
+
+  addToHistory(c.h,'seen'); bumpStat('seen');
+  const shell=document.getElementById('cardShell');
+  shell.classList.remove('show'); void shell.offsetWidth; shell.classList.add('show');
+}
+
+/* ══ VOICE — Ting-Ting ══════════════════ */
+const VOICE_PRIORITY=['Ting-Ting','Tingting','Microsoft Huihui','Google 普通话'];
+let zhVoice=null, audioUnlocked=false, voiceReady=false, voiceRetries=0;
+function findBestVoice(){ const vv=window.speechSynthesis.getVoices(); if(!vv.length) return null; for(const n of VOICE_PRIORITY){const v=vv.find(v=>v.name.includes(n));if(v)return v;} return vv.find(v=>v.lang==='zh-CN')||vv.find(v=>v.lang.startsWith('zh'))||null; }
+function updateVoiceStatus(v){ const el=document.getElementById('voiceStatus'); if(v){el.textContent='🎙 '+v.name+' ('+v.lang+')';el.className='vs-ok';voiceReady=true;}else{el.textContent='⚠ Sin voz zh-CN — instala chino en tu dispositivo';el.className='vs-warn';voiceReady=false;} }
+function initVoices(){ const v=findBestVoice(); if(v){zhVoice=v;updateVoiceStatus(v);return true;} return false; }
+function retryVoices(){ if(voiceReady||voiceRetries>12)return; voiceRetries++; if(!initVoices()) setTimeout(retryVoices,600); }
+if('speechSynthesis' in window){ window.speechSynthesis.onvoiceschanged=initVoices; setTimeout(retryVoices,300); }
+function detectIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1); }
+function unlockAudio(){ if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance('');u.volume=0;u.lang='zh-CN';window.speechSynthesis.speak(u);} audioUnlocked=true; document.getElementById('audioUnlock').classList.remove('show'); voiceRetries=0; setTimeout(retryVoices,200); }
+if(detectIOS()){ setTimeout(()=>document.getElementById('audioUnlock').classList.add('show'),900); document.addEventListener('touchstart',function onT(){ audioUnlocked=true; document.getElementById('audioUnlock').classList.remove('show'); document.removeEventListener('touchstart',onT); voiceRetries=0; setTimeout(retryVoices,200); },{once:true}); }
+function speak(text){ if(!('speechSynthesis' in window))return; if(!zhVoice)zhVoice=findBestVoice(); window.speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang='zh-CN'; u.rate=0.82; u.pitch=1; if(zhVoice)u.voice=zhVoice; setTimeout(()=>window.speechSynthesis.speak(u),50); }
+
+/* ══ INIT ══ */
+window.addEventListener('load', function(){ renderStats(); buildDeck(); nextCard(); });
+</script>
+</body>
+</html>
